@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pipedrive-deal-doctor"
+version = "1.0.0"
+description = "Offline auditor for a Pipedrive deals CSV export: rotting deals, missing or long-past expected close dates, zero-value late-stage deals, won deals with no won time, lost deals with no lost reason, probability and stage contradictions, duplicate deals, mixed currencies, pipeline value by stage and forecast hygiene"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+
+[project.scripts]
+pipedrive-deal-doctor = "pipedrive_deal_doctor:main_entry"
+
+[tool.setuptools]
+py-modules = ["pipedrive_deal_doctor"]

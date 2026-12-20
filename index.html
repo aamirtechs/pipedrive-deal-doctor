@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipedrive Deal Doctor - AamirTechs</title>
+<style>
+:root{--navy:#0b1f3a;--gold:#d4a72c;--bg:#f6f8fb;--ink:#1c2733;--muted:#5b6b7c;--line:#d9e1ea}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:28px 20px;border-bottom:4px solid var(--gold)}
+header .wrap{max-width:880px;margin:0 auto}
+header h1{margin:0 0 6px;font-size:1.6rem}
+header p{margin:0;color:#c8d4e4}
+main{max-width:880px;margin:24px auto;padding:0 20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(11,31,58,.08)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.card>label:first-child{margin-top:0}
+textarea{width:100%;min-height:180px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:4px}
+.grid label{margin:0 0 6px}
+.checks{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px}
+.checks label{margin:0;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:.95rem;cursor:pointer}
+button.alt{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+button.gold{background:var(--gold);color:#0b1f3a;font-weight:600}
+pre{background:#0b1f3a;color:#eef3f9;border-radius:8px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;min-height:60px;font-size:.85rem}
+footer{max-width:880px;margin:0 auto 32px;padding:0 20px;color:var(--muted);font-size:.9rem}
+footer a{color:var(--navy)}
+.hint{color:var(--muted);font-size:.85rem;margin-top:6px;font-weight:400}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Pipedrive Deal Doctor</h1><p>Audit a Pipedrive deals CSV export offline: rotting deals, missing or long-past expected close dates, zero-value late stages, won deals with no won time, lost deals with no lost reason, probability and stage contradictions, duplicate open deals, and mixed currencies in one pipeline.</p></div></header>
+<main><div class="card">
+<label for="file">Input CSV file</label>
+<input type="file" id="file" accept=".csv,text/csv">
+<label for="input">Or paste the Pipedrive deals CSV</label>
+<textarea id="input" spellcheck="false" placeholder="Paste a Pipedrive deals CSV here, or load the sample."></textarea>
+<label>Options</label>
+<div class="grid">
+<div><label for="opt-format">Output <span class="hint">(--format)</span></label><select id="opt-format"><option value="text">Text</option><option value="json">JSON</option><option value="csv">CSV</option></select></div>
+<div><label for="opt-as-of">As of <span class="hint">(--as-of)</span></label><input type="text" id="opt-as-of" placeholder="YYYY-MM-DD"></div>
+<div><label for="opt-stale-days">Stale days <span class="hint">(--stale-days)</span></label><input type="text" id="opt-stale-days" value="14"></div>
+<div><label for="opt-overdue-days">Overdue days <span class="hint">(--overdue-days)</span></label><input type="text" id="opt-overdue-days" value="30"></div>
+<div><label for="opt-high-value">High value <span class="hint">(--high-value)</span></label><input type="text" id="opt-high-value" value="10000"></div>
+<div><label for="opt-dup-days">Duplicate days <span class="hint">(--dup-days)</span></label><input type="text" id="opt-dup-days" value="90"></div>
+<div><label for="opt-fail-on">Fail on <span class="hint">(--fail-on)</span></label><select id="opt-fail-on"><option value="error">Error</option><option value="warning">Warning</option><option value="never">Never</option></select></div>
+<div><label for="opt-max">Max examples <span class="hint">(--max-examples)</span></label><input type="number" id="opt-max" step="1" value="5"></div>
+</div>
+<div class="checks">
+<label><input type="checkbox" id="opt-json"> JSON (--json)</label>
+<label><input type="checkbox" id="opt-check"> Check (--check)</label>
+<label><input type="checkbox" id="opt-strict"> Strict (--strict)</label>
+<label><input type="checkbox" id="opt-verbose"> Verbose (--verbose)</label>
+</div>
+<div class="row"><button class="gold" id="run" type="button">Run check</button><button class="alt" id="sample" type="button">Load sample</button><button class="alt" id="download" type="button">Download report</button></div>
+<p class="hint">The report above matches the CLI output exactly. In the CLI, --json is a shortcut for --format json, while --check, --strict and --fail-on only set the exit code, so they never change the printed report. An empty option field means the CLI default, and an empty as-of date means now. The sample loads with --as-of 2026-12-20 so its numbers match the README.</p>
+<label for="out">Report</label>
+<pre id="out">Your report will appear here.</pre>
+</div></main>
+<footer>
+<p>Built by AamirTechs. <a href="https://aamirtechs.github.io/">All tools</a> | <a href="https://github.com/aamirtechs/pipedrive-deal-doctor">Source</a></p>
+<p>Privacy: this tool runs 100% in your browser, nothing is uploaded.</p>
+</footer>
+<script id="core">
+// Pure logic port of pipedrive_deal_doctor.py. No DOM access
+// in this block.
+var PY_WS_CLASS = "\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+var PY_STRIP_RE = new RegExp("^[" + PY_WS_CLASS + "]+|[" + PY_WS_CLASS + "]+$", "g");
+var PY_WS_RUN_RE = new RegExp("[" + PY_WS_CLASS + "]+", "g");
+function pyStrip(s) { return String(s).replace(PY_STRIP_RE, ""); }
+function cpLen(s) { return Array.from(String(s)).length; }
+function cpSlice(s, n) { return Array.from(String(s)).slice(0, n).join(""); }
+function cmpPyStr(a, b) {
+  var aa = Array.from(String(a)), bb = Array.from(String(b));
+  var n = Math.min(aa.length, bb.length);
+  for (var i = 0; i < n; i++) {
+    var ca = aa[i].codePointAt(0), cb = bb[i].codePointAt(0);
+    if (ca !== cb) return ca < cb ? -1 : 1;
+  }
+  return aa.length === bb.length ? 0 : (aa.length < bb.length ? -1 : 1);
+}
+function padRightCp(s, width) {
+  s = String(s);
+  var missing = width - cpLen(s);
+  return missing > 0 ? s + " ".repeat(missing) : s;
+}
+function padLeftCp(s, width) {
+  s = String(s);
+  var missing = width - cpLen(s);
+  return missing > 0 ? " ".repeat(missing) + s : s;
+}
+var NON_PRINTABLE_RE = /[\p{C}\p{Z}]/u;
+function hexPad(cp, w) { var h = cp.toString(16); while (h.length < w) h = "0" + h; return h; }
+function pyRepr(s) {
+  s = String(s);
+  var quote = "'";
+  if (s.indexOf("'") >= 0 && s.indexOf('"') < 0) quote = '"';
+  var out = quote;
+  for (const ch of s) {
+    var cp = ch.codePointAt(0);
+    if (ch === quote || ch === "\\") out += "\\" + ch;
+    else if (ch === "\n") out += "\\n";
+    else if (ch === "\r") out += "\\r";
+    else if (ch === "\t") out += "\\t";
+    else if (cp === 0x20 || !NON_PRINTABLE_RE.test(ch)) out += ch;
+    else if (cp < 0x100) out += "\\x" + hexPad(cp, 2);
+    else if (cp < 0x10000) out += "\\u" + hexPad(cp, 4);
+    else out += "\\U" + hexPad(cp, 8);
+  }
+  return out + quote;
+}
+function UsageError(message) { var e = new Error(message); e.isUsageError = true; return e; }
+// CSV parsing with CPython csv module semantics for a comma
+// delimiter, as when the CLI opens the file with newline=''.
+// A bare CR, a CRLF and an LF all end a record outside quotes,
+// and a field past the 131072 character limit is fatal.
+function parseNextRecord(text, pos) {
+  if (pos >= text.length) return null;
+  var row = [], field = "", fieldCp = 0;
+  var state = 0, touched = false;
+  function append(ch) {
+    field += ch;
+    var code = ch.charCodeAt(0);
+    if (code < 0xDC00 || code > 0xDFFF) fieldCp++;
+    if (fieldCp > 131072)
+      throw UsageError("cannot parse input as CSV: field larger than " +
+                       "field limit (131072)");
+  }
+  function endField() { row.push(field); field = ""; fieldCp = 0; }
+  function finish(nextPos) {
+    if (!touched && row.length === 0 && field === "")
+      return { cells: [], nextPos: nextPos };
+    endField();
+    return { cells: row, nextPos: nextPos };
+  }
+  for (var i = pos; i < text.length; i++) {
+    var ch = text[i];
+    if (state === 2) {
+      if (ch === '"') state = 3; else append(ch);
+      continue;
+    }
+    if (state === 3) {
+      if (ch === '"') { append('"'); state = 2; continue; }
+      state = 1;
+    }
+    if (ch === ",") { endField(); state = 0; touched = true; continue; }
+    if (ch === "\r" || ch === "\n") {
+      if (ch === "\r" && i + 1 < text.length && text[i + 1] === "\n")
+        return finish(i + 2);
+      return finish(i + 1);
+    }
+    if (state === 0 && ch === '"') { state = 2; touched = true; continue; }
+    append(ch); state = 1; touched = true;
+  }
+  return finish(text.length);
+}
+function pyJsonEscape(s) {
+  var out = '"';
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i), ch = s[i];
+    if (ch === '"') out += '\\"';
+    else if (ch === "\\") out += "\\\\";
+    else if (ch === "\n") out += "\\n";
+    else if (ch === "\r") out += "\\r";
+    else if (ch === "\t") out += "\\t";
+    else if (ch === "\b") out += "\\b";
+    else if (ch === "\f") out += "\\f";
+    else if (c < 0x20 || c > 0x7e) {
+      var hex = c.toString(16);
+      while (hex.length < 4) hex = "0" + hex;
+      out += "\\u" + hex;
+    } else out += ch;
+  }
+  return out + '"';
+}
+// Python floats keep their float spelling in JSON (80.0, not
+// 80), so float values travel in a small wrapper.
+function PyFloat(v) { return { __pyFloat: v }; }
+function pyFloatRepr(v) {
+  if (Number.isNaN(v)) return "nan";
+  if (v === Infinity) return "inf";
+  if (v === -Infinity) return "-inf";
+  if (v === 0) return Object.is(v, -0) ? "-0.0" : "0.0";
+  var sign = v < 0 ? "-" : "";
+  var expText = Math.abs(v).toExponential();
+  var ePos = expText.indexOf("e");
+  var mantissa = expText.slice(0, ePos);
+  var exp = parseInt(expText.slice(ePos + 1), 10);
+  var digits = mantissa.replace(".", "");
+  if (exp < -4 || exp >= 16) {
+    var mant = digits.charAt(0) +
+      (digits.length > 1 ? "." + digits.slice(1) : "");
+    var expDigits = String(Math.abs(exp));
+    if (expDigits.length < 2) expDigits = "0" + expDigits;
+    return sign + mant + "e" + (exp < 0 ? "-" : "+") + expDigits;
+  }
+  var intDigits = exp + 1;
+  if (intDigits <= 0)
+    return sign + "0." + "0".repeat(-intDigits) + digits;
+  if (digits.length <= intDigits)
+    return sign + digits + "0".repeat(intDigits - digits.length) + ".0";
+  return sign + digits.slice(0, intDigits) + "." + digits.slice(intDigits);
+}
+function pyJson(value, ind) {
+  var pad = " ".repeat(ind), pad2 = " ".repeat(ind + 2);
+  if (value === null || value === undefined) return "null";
+  if (value === true) return "true";
+  if (value === false) return "false";
+  if (typeof value === "object" && "__pyFloat" in value) {
+    var fv = value.__pyFloat;
+    if (Number.isNaN(fv)) return "NaN";
+    if (fv === Infinity) return "Infinity";
+    if (fv === -Infinity) return "-Infinity";
+    return pyFloatRepr(fv);
+  }
+  if (typeof value === "number" || typeof value === "bigint")
+    return String(value);
+  if (typeof value === "string") return pyJsonEscape(value);
+  if (Array.isArray(value)) {
+    if (!value.length) return "[]";
+    return "[\n" + value.map(function (item) {
+      return pad2 + pyJson(item, ind + 2);
+    }).join(",\n") + "\n" + pad + "]";
+  }
+  // Maps keep Python dict insertion order even for numeric keys.
+  var keys = value instanceof Map ? Array.from(value.keys())
+                                  : Object.keys(value);
+  if (!keys.length) return "{}";
+  return "{\n" + keys.map(function (k) {
+    var v = value instanceof Map ? value.get(k) : value[k];
+    return pad2 + pyJsonEscape(k) + ": " + pyJson(v, ind + 2);
+  }).join(",\n") + "\n" + pad + "}";
+}
+// Unicode decimal digit blocks: [first code point, value of first].
+var ND_BLOCKS = [[48, 0], [1632, 0], [1776, 0], [1984, 0], [2406, 0], [2534, 0], [2662, 0], [2790, 0], [2918, 0], [3046, 0], [3174, 0], [3302, 0], [3430, 0], [3558, 0], [3664, 0], [3792, 0], [3872, 0], [4160, 0], [4240, 0], [6112, 0], [6160, 0], [6470, 0], [6608, 0], [6784, 0], [6800, 0], [6992, 0], [7088, 0], [7232, 0], [7248, 0], [42528, 0], [43216, 0], [43264, 0], [43472, 0], [43504, 0], [43600, 0], [44016, 0], [65296, 0], [66720, 0], [68912, 0], [69734, 0], [69872, 0], [69942, 0], [70096, 0], [70384, 0], [70736, 0], [70864, 0], [71248, 0], [71360, 0], [71472, 0], [71904, 0], [72016, 0], [72784, 0], [73040, 0], [73120, 0], [73552, 0], [92768, 0], [92864, 0], [93008, 0], [120782, 0], [120792, 0], [120802, 0], [120812, 0], [120822, 0], [123200, 0], [123632, 0], [124144, 0], [125264, 0], [130032, 0]];
+function digitValue(ch) {
+  var cp = ch.codePointAt(0);
+  for (var i = 0; i < ND_BLOCKS.length; i++) {
+    if (cp >= ND_BLOCKS[i][0] && cp < ND_BLOCKS[i][0] + 10) return cp - ND_BLOCKS[i][0];
+  }
+  return null;
+}
+function foldDigits(s) {
+  var out = "";
+  for (const ch of s) {
+    var v = digitValue(ch);
+    out += v !== null ? String(v) : ch;
+  }
+  return out;
+}
+// Python format(value, ".Nf"): round half even on the exact
+// binary double, unlike Number.prototype.toFixed.
+function formatFixedPy(value, decimals) {
+  var sign = "";
+  var v = value;
+  if (v < 0 || Object.is(v, -0)) { sign = "-"; v = -v; }
+  var scale = 10n ** BigInt(decimals);
+  var scaled;
+  if (v === 0) {
+    scaled = 0n;
+  } else {
+    var buf = new DataView(new ArrayBuffer(8));
+    buf.setFloat64(0, v);
+    var bits = buf.getBigUint64(0);
+    var expBits = Number((bits >> 52n) & 0x7ffn);
+    var frac = bits & ((1n << 52n) - 1n);
+    var mant, exp;
+    if (expBits === 0) { mant = frac; exp = -1074; }
+    else { mant = frac + (1n << 52n); exp = expBits - 1075; }
+    var num = mant * scale, den = 1n;
+    if (exp >= 0) num = num << BigInt(exp);
+    else den = den << BigInt(-exp);
+    var q = num / den, r = num % den;
+    if (r * 2n > den || (r * 2n === den && q % 2n === 1n)) q += 1n;
+    scaled = q;
+  }
+  var digits = scaled.toString();
+  if (decimals === 0) return sign + digits;
+  while (digits.length <= decimals) digits = "0" + digits;
+  return sign + digits.slice(0, digits.length - decimals) + "." +
+    digits.slice(digits.length - decimals);
+}
+// Python "%g": six significant digits, trailing zeros dropped,
+// exponent form outside the -4 to 6 exponent window.
+function pyG(value) {
+  if (Number.isNaN(value)) return "nan";
+  if (value === Infinity) return "inf";
+  if (value === -Infinity) return "-inf";
+  if (value === 0) return Object.is(value, -0) ? "-0" : "0";
+  var sign = value < 0 ? "-" : "";
+  var expText = Math.abs(value).toExponential(5);
+  var ePos = expText.indexOf("e");
+  var digits = expText.slice(0, ePos).replace(".", "")
+    .replace(/0+$/, "");
+  if (!digits) digits = "0";
+  var exp = parseInt(expText.slice(ePos + 1), 10);
+  if (exp < -4 || exp >= 6) {
+    var mant = digits.charAt(0) +
+      (digits.length > 1 ? "." + digits.slice(1) : "");
+    var expDigits = String(Math.abs(exp));
+    if (expDigits.length < 2) expDigits = "0" + expDigits;
+    return sign + mant + "e" + (exp < 0 ? "-" : "+") + expDigits;
+  }
+  var intDigits = exp + 1;
+  if (intDigits <= 0)
+    return sign + "0." + "0".repeat(-intDigits) + digits;
+  if (digits.length <= intDigits)
+    return sign + digits + "0".repeat(intDigits - digits.length);
+  return sign + digits.slice(0, intDigits) + "." +
+    digits.slice(intDigits);
+}
+// Python float(): surrounding whitespace from a narrower set
+// than str.strip(), Unicode digits, underscores between
+// digits, inf, infinity and nan.
+var FLOAT_WS_CLASS = "\\t\\n\\v\\f\\r \\x85\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+function pyFloat(text) {
+  var t = String(text).replace(
+    new RegExp("^[" + FLOAT_WS_CLASS + "]+|[" + FLOAT_WS_CLASS + "]+$", "g"),
+    "");
+  var folded = foldDigits(t);
+  var m = /^([+-]?)(inf|infinity|nan)$/i.exec(folded);
+  if (m) {
+    if (m[2].toLowerCase() === "nan") return NaN;
+    return m[1] === "-" ? -Infinity : Infinity;
+  }
+  var DIG = "\\d(?:_?\\d)*";
+  var re = new RegExp("^[+-]?(?:(?:" + DIG + ")(?:\\.(?:(?:" + DIG +
+                      "))?)?|\\.(?:" + DIG + "))(?:[eE][+-]?(?:" +
+                      DIG + "))?$");
+  if (!re.test(folded)) return null;
+  return parseFloat(folded.replace(/_/g, ""));
+}
+
+var VERSION = "1.0.0";
+var STATUSES = ["open", "won", "lost"];
+var STATUS_ALIASES = {
+  "open": "open",
+  "in progress": "open",
+  "active": "open",
+  "won": "won",
+  "closed won": "won",
+  "lost": "lost",
+  "closed lost": "lost",
+  "deleted": "deleted"
+};
+var LATE_STAGE_WORDS = [
+  "proposal", "negotiat", "contract", "closing", "verbal",
+  "decision", "quote", "pricing", "final", "commit",
+  "legal", "procurement", "signature", "signing"
+];
+var EARLY_STAGE_WORDS = [
+  "lead", "qualified", "qualifying", "contact", "discovery",
+  "new", "inbound", "outbound", "research", "intro",
+  "first call", "demo scheduled"
+];
+var FIELD_ALIASES = [
+  ["deal_id", ["deal id", "id", "deal", "deal number"]],
+  ["title", ["title", "deal title", "deal name", "name"]],
+  ["value", ["value", "deal value", "amount", "deal amount",
+             "total value"]],
+  ["currency", ["currency", "deal currency", "value currency"]],
+  ["status", ["status", "deal status"]],
+  ["pipeline", ["pipeline", "pipeline name", "deal pipeline"]],
+  ["stage", ["stage", "deal stage", "pipeline stage",
+             "current stage"]],
+  ["owner", ["owner", "deal owner", "owner name", "user",
+             "assigned to", "sales rep", "rep"]],
+  ["organization", ["organization", "organisation",
+                    "organization name", "organisation name",
+                    "company", "account", "org"]],
+  ["person", ["person", "person name", "contact",
+              "contact person", "contact name", "lead contact"]],
+  ["expected_close", ["expected close date", "expected close",
+                      "close date", "expected closing date",
+                      "forecast close date"]],
+  ["add_time", ["add time", "created", "created date",
+                "creation date", "date created", "deal created",
+                "created at", "add date"]],
+  ["won_time", ["won time", "won date", "date won", "won at"]],
+  ["lost_time", ["lost time", "lost date", "date lost",
+                 "lost at"]],
+  ["lost_reason", ["lost reason", "reason lost",
+                   "lost reason name"]],
+  ["probability", ["probability", "deal probability",
+                   "win probability", "probability percent",
+                   "chance"]],
+  ["last_activity", ["last activity date", "last activity",
+                     "last activity time", "last touch",
+                     "last contacted"]],
+  ["next_activity", ["next activity date", "next activity",
+                     "next activity time", "next step date"]],
+  ["stage_change", ["stage change time", "stage changed",
+                    "stage change date", "last stage change",
+                    "moved to stage date"]],
+  ["close_time", ["close time", "closed date", "closed at",
+                  "date closed"]]
+];
+var DATE_FIELDS = ["expected_close", "add_time", "won_time",
+                   "lost_time", "last_activity", "next_activity",
+                   "stage_change", "close_time"];
+var PAST_DATE_FIELDS = ["add_time", "won_time", "lost_time",
+                        "last_activity", "stage_change",
+                        "close_time"];
+var FIELD_LABELS = {
+  expected_close: "expected close date",
+  add_time: "add time",
+  won_time: "won time",
+  lost_time: "lost time",
+  last_activity: "last activity date",
+  next_activity: "next activity date",
+  stage_change: "stage change time",
+  close_time: "close time"
+};
+
+// Datetimes are {y, mo, d, h, mi, s, days, secs}: days is a
+// civil day count and secs the whole timestamp in seconds, so
+// differences floor exactly like Python timedeltas.
+function daysFromCivil(y, m, d) {
+  var yy = m <= 2 ? y - 1 : y;
+  var era = Math.floor(yy / 400);
+  var yoe = yy - era * 400;
+  var mp = m > 2 ? m - 3 : m + 9;
+  var doy = Math.floor((153 * mp + 2) / 5) + d - 1;
+  var doe = yoe * 365 + Math.floor(yoe / 4) -
+    Math.floor(yoe / 100) + doy;
+  return era * 146097 + doe - 719468;
+}
+function makeDateTime(y, mo, d, h, mi, s) {
+  h = h || 0; mi = mi || 0; s = s || 0;
+  if (y < 1 || y > 9999 || mo < 1 || mo > 12 || d < 1) return null;
+  var leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  var dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31,
+             30, 31];
+  if (d > dim[mo - 1]) return null;
+  if (h > 23 || mi > 59 || s > 59) return null;
+  var days = daysFromCivil(y, mo, d);
+  return { y: y, mo: mo, d: d, h: h, mi: mi, s: s, days: days,
+           secs: days * 86400 + h * 3600 + mi * 60 + s };
+}
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function isoDay(dt) {
+  // Python strftime %Y does not zero-pad years below 1000.
+  return String(dt.y) + "-" + pad2(dt.mo) + "-" + pad2(dt.d);
+}
+function diffDays(later, earlier) {
+  return Math.floor((later.secs - earlier.secs) / 86400);
+}
+var MONTH_ABBR = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+                   jul: 7, aug: 8, sep: 9, oct: 10, nov: 11,
+                   dec: 12 };
+var MONTH_FULL = { january: 1, february: 2, march: 3, april: 4,
+                   may: 5, june: 6, july: 7, august: 8,
+                   september: 9, october: 10, november: 11,
+                   december: 12 };
+function parseTimestamp(text) {
+  if (text === null || text === undefined) return null;
+  text = pyStrip(String(text));
+  if (!text) return null;
+  var cleaned = pyStrip(text.split("T").join(" "));
+  cleaned = cleaned.replace(
+    new RegExp("[" + PY_WS_CLASS + "]*(Z|UTC|GMT)$", "i"), "");
+  cleaned = pyStrip(cleaned.replace(
+    /([+-]\p{Nd}{2}:?\p{Nd}{2})$/u, ""));
+  cleaned = cleaned.replace(/\.\p{Nd}+$/u, "");
+  cleaned = cleaned.split(",").join("");
+  // CPython strptime patterns: %Y is four ASCII digits, %m and
+  // %H and %M and %S take one or two digits in their ranges,
+  // %d also accepts a space-padded day, and a space in the
+  // format matches any run of whitespace.
+  var YR = "(\\d{4})";
+  var MO = "(1[0-2]|0[1-9]|[1-9])";
+  var DY = "(3[01]|[12]\\d|0[1-9]|[1-9]| [1-9])";
+  var HR = "(2[0-3]|[0-1]\\d|\\d)";
+  var MS = "([0-5]\\d|\\d)";
+  var SEC = "(6[0-1]|[0-5]\\d|\\d)";
+  var ABBR = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)";
+  var FULL = "(january|february|march|april|may|june|july|" +
+             "august|september|october|november|december)";
+  var WS = "[" + PY_WS_CLASS + "]+";
+  var num = function (s) { return parseInt(s, 10); };
+  // Each entry mirrors one _DATE_FORMATS entry, in order, and
+  // builds the datetime from its capture groups.
+  var formats = [
+    [YR + "-" + MO + "-" + DY + WS + HR + ":" + MS + ":" + SEC,
+     function (m) { return makeDateTime(num(m[1]), num(m[2]),
+       num(m[3]), num(m[4]), num(m[5]), num(m[6])); }],
+    [YR + "-" + MO + "-" + DY + WS + HR + ":" + MS,
+     function (m) { return makeDateTime(num(m[1]), num(m[2]),
+       num(m[3]), num(m[4]), num(m[5])); }],
+    [YR + "-" + MO + "-" + DY,
+     function (m) { return makeDateTime(num(m[1]), num(m[2]),
+       num(m[3])); }],
+    [YR + "/" + MO + "/" + DY + WS + HR + ":" + MS + ":" + SEC,
+     function (m) { return makeDateTime(num(m[1]), num(m[2]),
+       num(m[3]), num(m[4]), num(m[5]), num(m[6])); }],
+    [YR + "/" + MO + "/" + DY + WS + HR + ":" + MS,
+     function (m) { return makeDateTime(num(m[1]), num(m[2]),
+       num(m[3]), num(m[4]), num(m[5])); }],
+    [YR + "/" + MO + "/" + DY,
+     function (m) { return makeDateTime(num(m[1]), num(m[2]),
+       num(m[3])); }],
+    [MO + "/" + DY + "/" + YR + WS + HR + ":" + MS + ":" + SEC,
+     function (m) { return makeDateTime(num(m[3]), num(m[1]),
+       num(m[2]), num(m[4]), num(m[5]), num(m[6])); }],
+    [MO + "/" + DY + "/" + YR + WS + HR + ":" + MS,
+     function (m) { return makeDateTime(num(m[3]), num(m[1]),
+       num(m[2]), num(m[4]), num(m[5])); }],
+    [MO + "/" + DY + "/" + YR,
+     function (m) { return makeDateTime(num(m[3]), num(m[1]),
+       num(m[2])); }],
+    [DY + "/" + MO + "/" + YR + WS + HR + ":" + MS,
+     function (m) { return makeDateTime(num(m[3]), num(m[2]),
+       num(m[1]), num(m[4]), num(m[5])); }],
+    [DY + "/" + MO + "/" + YR,
+     function (m) { return makeDateTime(num(m[3]), num(m[2]),
+       num(m[1])); }],
+    [DY + WS + ABBR + WS + YR + WS + HR + ":" + MS,
+     function (m) { return makeDateTime(num(m[3]),
+       MONTH_ABBR[m[2].toLowerCase()], num(m[1]), num(m[4]),
+       num(m[5])); }],
+    [DY + WS + ABBR + WS + YR,
+     function (m) { return makeDateTime(num(m[3]),
+       MONTH_ABBR[m[2].toLowerCase()], num(m[1])); }],
+    [DY + WS + FULL + WS + YR,
+     function (m) { return makeDateTime(num(m[3]),
+       MONTH_FULL[m[2].toLowerCase()], num(m[1])); }],
+    [ABBR + WS + DY + WS + YR,
+     function (m) { return makeDateTime(num(m[3]),
+       MONTH_ABBR[m[1].toLowerCase()], num(m[2])); }],
+    [FULL + WS + DY + WS + YR,
+     function (m) { return makeDateTime(num(m[3]),
+       MONTH_FULL[m[1].toLowerCase()], num(m[2])); }],
+    [DY + "-" + ABBR + "-" + YR,
+     function (m) { return makeDateTime(num(m[3]),
+       MONTH_ABBR[m[2].toLowerCase()], num(m[1])); }],
+    [DY + "-" + FULL + "-" + YR,
+     function (m) { return makeDateTime(num(m[3]),
+       MONTH_FULL[m[2].toLowerCase()], num(m[1])); }]
+  ];
+  for (var i = 0; i < formats.length; i++) {
+    var m = new RegExp("^" + formats[i][0] + "$", "i").exec(cleaned);
+    if (m) {
+      var parsed = formats[i][1](m);
+      if (parsed !== null) return parsed;
+    }
+  }
+  return null;
+}
+function parseValue(text) {
+  if (text === null || text === undefined) return null;
+  var raw = pyStrip(String(text));
+  if (!raw) return null;
+  var cleaned = raw.split(",").join("").split(" ").join("");
+  cleaned = cleaned.replace(
+    /^(usd|eur|gbp|inr|pkr|aed|aud|cad|[$€£₹])+/i, "");
+  cleaned = cleaned.replace(
+    /(usd|eur|gbp|inr|pkr|aed|aud|cad|[$€£₹])+$/i, "");
+  var multiplier = 1.0;
+  if (cleaned && "kK".indexOf(cleaned.charAt(cleaned.length - 1)) >= 0) {
+    multiplier = 1000.0;
+    cleaned = cleaned.slice(0, -1);
+  } else if (cleaned &&
+             "mM".indexOf(cleaned.charAt(cleaned.length - 1)) >= 0) {
+    multiplier = 1000000.0;
+    cleaned = cleaned.slice(0, -1);
+  }
+  var value = pyFloat(cleaned);
+  if (value === null) return null;
+  return value * multiplier;
+}
+function parseProbability(text) {
+  if (text === null || text === undefined) return null;
+  var raw = pyStrip(String(text));
+  if (!raw) return null;
+  var percent = raw.endsWith("%");
+  var cleaned = pyStrip(raw.replace(/%+$/, ""));
+  var number = pyFloat(cleaned);
+  if (number === null) return null;
+  if (!percent && cleaned.indexOf(".") >= 0 &&
+      number > 0 && number <= 1)
+    number = number * 100;
+  return number;
+}
+function normalizeStatus(text) {
+  if (text === null || text === undefined) return "";
+  var key = pyStrip(String(text)).toLowerCase()
+    .replace(PY_WS_RUN_RE, " ");
+  return Object.prototype.hasOwnProperty.call(STATUS_ALIASES, key)
+    ? STATUS_ALIASES[key] : "";
+}
+function normalizeHeader(name) {
+  var text = pyStrip(String(name || "")).replace(/^\ufeff+/, "")
+    .toLowerCase();
+  text = text.replace(/[_\-()\[\]]+/g, " ");
+  text = text.replace(PY_WS_RUN_RE, " ");
+  return pyStrip(text);
+}
+function normalizeName(text) {
+  return pyStrip(String(text || "")).toLowerCase()
+    .replace(PY_WS_RUN_RE, " ");
+}
+function titleTokens(text) {
+  var words = normalizeName(text).match(/[a-z0-9]+/g) || [];
+  return new Set(words);
+}
+function titlesSimilar(first, second) {
+  if (normalizeName(first) === normalizeName(second))
+    return !!normalizeName(first);
+  var a = titleTokens(first), b = titleTokens(second);
+  if (!a.size || !b.size) return false;
+  var both = 0;
+  a.forEach(function (w) { if (b.has(w)) both++; });
+  return both / (a.size + b.size - both) >= 0.8;
+}
+function stageKind(stage) {
+  var text = normalizeName(stage);
+  if (!text) return "";
+  for (var i = 0; i < LATE_STAGE_WORDS.length; i++)
+    if (text.indexOf(LATE_STAGE_WORDS[i]) >= 0) return "late";
+  for (var j = 0; j < EARLY_STAGE_WORDS.length; j++)
+    if (text.indexOf(EARLY_STAGE_WORDS[j]) >= 0) return "early";
+  return "";
+}
+function formatMoney(value, currency) {
+  currency = currency || "";
+  if (value === null || value === undefined) return "?";
+  var text;
+  if (Number.isNaN(value)) text = "nan";
+  else if (value === Infinity) text = "inf";
+  else if (value === -Infinity) text = "-inf";
+  else {
+    text = formatFixedPy(value, Number.isInteger(value) ? 0 : 2);
+    var sign = "";
+    if (text.charAt(0) === "-") { sign = "-"; text = text.slice(1); }
+    var dot = text.indexOf(".");
+    var intPart = dot >= 0 ? text.slice(0, dot) : text;
+    var rest = dot >= 0 ? text.slice(dot) : "";
+    var grouped = "";
+    while (intPart.length > 3) {
+      grouped = "," + intPart.slice(-3) + grouped;
+      intPart = intPart.slice(0, -3);
+    }
+    text = sign + intPart + grouped + rest;
+  }
+  return pyStrip(currency + " " + text);
+}
+function truthyNumber(v) { return v !== null && v !== undefined && v !== 0; }
+
+function parseCsvText(inputText) {
+  // The CLI opens files as utf-8-sig, dropping one leading BOM.
+  var text = inputText.charCodeAt(0) === 0xFEFF
+    ? inputText.slice(1) : inputText;
+  var records = [];
+  var pos = 0;
+  var parsed;
+  while ((parsed = parseNextRecord(text, pos)) !== null) {
+    records.push(parsed.cells);
+    pos = parsed.nextPos;
+  }
+  // Blank rows are dropped before row numbers are assigned,
+  // exactly as in the CLI.
+  var rows = records.filter(function (row) {
+    return row.length && row.some(function (c) {
+      return pyStrip(c) !== "";
+    });
+  });
+  if (!rows.length)
+    throw UsageError("file is empty: no header row");
+  var header = rows[0];
+  var aliasToField = new Map();
+  FIELD_ALIASES.forEach(function (pair) {
+    pair[1].forEach(function (alias) {
+      if (!aliasToField.has(alias)) aliasToField.set(alias, pair[0]);
+    });
+  });
+  var columns = new Map();
+  header.forEach(function (name, index) {
+    var fieldName = aliasToField.get(normalizeHeader(name));
+    if (fieldName && !columns.has(fieldName))
+      columns.set(fieldName, index);
+  });
+  if (!columns.has("deal_id") && !columns.has("title")) {
+    throw UsageError(
+      "no Deal ID or Title column found, so this is " +
+      "not a Pipedrive deals export");
+  }
+  var present = new Set(columns.keys());
+  var deals = [];
+  var findings = [];
+  for (var offset = 0; offset < rows.length - 1; offset++) {
+    var row = rows[offset + 1];
+    var rowNumber = offset + 2;
+    if (row.length !== header.length) {
+      findings.push({
+        code: "malformed-row", severity: "error", deal_id: "",
+        title: "",
+        message: "row " + rowNumber + " has " + row.length +
+          " cells but the header has " + header.length +
+          "; the row was skipped",
+        row: rowNumber
+      });
+      continue;
+    }
+    var cell = function (fieldName) {
+      var index = columns.get(fieldName);
+      return index !== undefined ? pyStrip(row[index]) : "";
+    };
+    var deal = {
+      row: rowNumber,
+      deal_id: cell("deal_id"),
+      title: cell("title"),
+      value_raw: cell("value"),
+      currency: cell("currency").toUpperCase(),
+      status_raw: cell("status"),
+      pipeline: cell("pipeline"),
+      stage: cell("stage"),
+      owner: cell("owner"),
+      organization: cell("organization"),
+      person: cell("person"),
+      lost_reason: cell("lost_reason"),
+      probability_raw: cell("probability"),
+      dates: {},
+      date_raw: {}
+    };
+    deal.value = parseValue(deal.value_raw);
+    deal.status = normalizeStatus(deal.status_raw);
+    deal.probability = parseProbability(deal.probability_raw);
+    DATE_FIELDS.forEach(function (name) {
+      var raw = cell(name);
+      deal.date_raw[name] = raw;
+      if (raw) {
+        var when = parseTimestamp(raw);
+        if (when !== null) deal.dates[name] = when;
+      }
+    });
+    deals.push(deal);
+  }
+  return { deals: deals, findings: findings, present: present };
+}
+function dealDate(deal, name) {
+  return Object.prototype.hasOwnProperty.call(deal.dates, name)
+    ? deal.dates[name] : null;
+}
+function dealLabel(deal) {
+  return deal.deal_id || "row " + deal.row;
+}
+
+function audit(deals, present, asOf, opts) {
+  var findings = [];
+  function add(code, severity, deal, message) {
+    findings.push({ code: code, severity: severity,
+                    deal_id: deal.deal_id, title: deal.title,
+                    message: message, row: deal.row });
+  }
+  var seenIds = new Map();
+  deals.forEach(function (deal) {
+    auditOne(deal, present, asOf, opts, findings, add);
+    if (present.has("deal_id")) {
+      if (!deal.deal_id) {
+        add("empty-deal-id", "error", deal,
+            "row " + deal.row + " has no deal id");
+      } else if (seenIds.has(deal.deal_id)) {
+        add("duplicate-deal-id", "error", deal,
+            "deal id " + deal.deal_id + " also appears on row " +
+            seenIds.get(deal.deal_id));
+      } else {
+        seenIds.set(deal.deal_id, deal.row);
+      }
+    }
+  });
+  auditDuplicates(deals, opts.dup_days, add);
+  auditMixedCurrencies(deals, present, add);
+  findings.sort(compareFindings);
+  return findings;
+}
+function compareFindings(a, b) {
+  var rankA = a.severity !== "error" ? 1 : 0;
+  var rankB = b.severity !== "error" ? 1 : 0;
+  if (rankA !== rankB) return rankA - rankB;
+  var byCode = cmpPyStr(a.code, b.code);
+  if (byCode !== 0) return byCode;
+  return a.row - b.row;
+}
+function auditOne(deal, present, asOf, opts, findings, add) {
+  var status = deal.status;
+  var isOpen = status === "open";
+  var isWon = status === "won";
+  var isLost = status === "lost";
+
+  if (present.has("title") && !deal.title)
+    add("missing-title", "warning", deal, "deal has no title");
+  if (present.has("status")) {
+    if (!deal.status_raw) {
+      add("missing-status", "error", deal, "deal has no status");
+    } else if (status === "") {
+      add("invalid-status", "error", deal,
+          "status " + pyRepr(deal.status_raw) +
+          " is not open, won, or lost");
+    } else if (status === "deleted") {
+      add("deleted-deal", "warning", deal,
+          "deleted deal is still in the export");
+    }
+  }
+
+  DATE_FIELDS.forEach(function (name) {
+    var raw = deal.date_raw[name] || "";
+    if (raw && dealDate(deal, name) === null) {
+      add("invalid-timestamp", "error", deal,
+          FIELD_LABELS[name] + " " + pyRepr(raw) +
+          " does not parse as a date");
+    }
+  });
+  PAST_DATE_FIELDS.forEach(function (name) {
+    var when = dealDate(deal, name);
+    if (when !== null && when.secs > asOf.secs) {
+      add("future-timestamp", "error", deal,
+          FIELD_LABELS[name] + " " + isoDay(when) +
+          " is after the audit date " + isoDay(asOf));
+    }
+  });
+
+  var addTime = dealDate(deal, "add_time");
+  var expected = dealDate(deal, "expected_close");
+  var wonTime = dealDate(deal, "won_time");
+  var lostTime = dealDate(deal, "lost_time");
+  var closeTime = dealDate(deal, "close_time");
+  if (addTime !== null) {
+    [["won time", wonTime], ["lost time", lostTime],
+     ["close time", closeTime]].forEach(function (pair) {
+      var when = pair[1];
+      if (when !== null && when.days < addTime.days) {
+        add("date-contradiction", "error", deal,
+            pair[0] + " " + isoDay(when) +
+            " is before the add time " + isoDay(addTime));
+      }
+    });
+    if (expected !== null && expected.days < addTime.days &&
+        STATUSES.indexOf(status) >= 0) {
+      add("date-contradiction", "error", deal,
+          "expected close date " + isoDay(expected) +
+          " is before the deal was created on " + isoDay(addTime));
+    }
+    var last = dealDate(deal, "last_activity");
+    if (last !== null && last.days < addTime.days) {
+      add("date-contradiction", "error", deal,
+          "last activity date " + isoDay(last) +
+          " is before the add time " + isoDay(addTime));
+    }
+  }
+  if (isOpen && (wonTime !== null || lostTime !== null ||
+                 closeTime !== null)) {
+    var carried = [];
+    [["won time", wonTime], ["lost time", lostTime],
+     ["close time", closeTime]].forEach(function (pair) {
+      if (pair[1] !== null) carried.push(pair[0]);
+    });
+    add("open-with-close-time", "error", deal,
+        "open deal carries a " + carried.join(" and ") +
+        ", so open and closed reports both claim it");
+  }
+  if (isWon && lostTime !== null) {
+    add("date-contradiction", "error", deal,
+        "won deal also carries a lost time " + isoDay(lostTime));
+  }
+  if (isLost && wonTime !== null) {
+    add("date-contradiction", "error", deal,
+        "lost deal also carries a won time " + isoDay(wonTime));
+  }
+
+  if (isWon && present.has("won_time") && wonTime === null &&
+      !deal.date_raw.won_time) {
+    add("won-no-won-time", "error", deal,
+        "won deal has no won time, so the win lands in " +
+        "no reporting period");
+  }
+  if (isLost && present.has("lost_time") && lostTime === null &&
+      !deal.date_raw.lost_time)
+    add("lost-no-lost-time", "warning", deal,
+        "lost deal has no lost time");
+  if (isLost && present.has("lost_reason") && !deal.lost_reason) {
+    add("lost-no-lost-reason", "warning", deal,
+        "lost deal has no lost reason, so the loss " +
+        "teaches nothing");
+  }
+  if (isWon && addTime !== null && wonTime !== null &&
+      deal.value !== null && deal.value >= opts.high_value &&
+      wonTime.days === addTime.days) {
+    add("high-value-same-day-won", "warning", deal,
+        "high-value deal (" +
+        formatMoney(deal.value, deal.currency) +
+        ") was won the same day it was created; check it is " +
+        "not a duplicate or a data entry shortcut");
+  }
+
+  if (present.has("value")) {
+    if (deal.value_raw && deal.value === null) {
+      add("invalid-value", "error", deal,
+          "value " + pyRepr(deal.value_raw) +
+          " does not parse as a number");
+    } else if (deal.value !== null && deal.value < 0) {
+      add("invalid-value", "error", deal,
+          "value " + formatMoney(deal.value, deal.currency) +
+          " is negative");
+    } else if (isOpen && (deal.value === null || deal.value === 0)) {
+      if (stageKind(deal.stage) === "late") {
+        add("zero-value-late-stage", "error", deal,
+            "open deal in late stage " + pyRepr(deal.stage) +
+            " has " + (deal.value === null ? "no" : "zero") +
+            " value, so the forecast counts it as nothing");
+      } else if (!deal.value_raw) {
+        add("missing-value", "warning", deal,
+            "open deal has no value");
+      } else {
+        add("zero-value", "warning", deal,
+            "open deal has zero value");
+      }
+    } else if (isWon && (deal.value === null || deal.value === 0)) {
+      add("won-zero-value", "warning", deal,
+          "won deal has " +
+          (deal.value === null ? "no" : "zero") + " value");
+    }
+  }
+  if (present.has("currency") && isOpen &&
+      truthyNumber(deal.value) && !deal.currency) {
+    add("missing-currency", "warning", deal,
+        "open deal has a value but no currency");
+  }
+
+  if (present.has("probability") && deal.probability_raw) {
+    if (deal.probability === null) {
+      add("invalid-probability", "error", deal,
+          "probability " + pyRepr(deal.probability_raw) +
+          " does not parse as a number");
+    } else if (deal.probability < 0 || deal.probability > 100) {
+      add("invalid-probability", "error", deal,
+          "probability " + deal.probability_raw +
+          " is outside 0 to 100");
+    } else {
+      var prob = deal.probability;
+      var kind = stageKind(deal.stage);
+      if (isOpen && prob >= 100) {
+        add("probability-status-contradiction", "error", deal,
+            "open deal at 100 percent probability; either it " +
+            "is won or the probability is wrong");
+      } else if (isWon && prob === 0) {
+        add("probability-status-contradiction", "error", deal,
+            "won deal at 0 percent probability");
+      } else if (isLost && prob >= 100) {
+        add("probability-status-contradiction", "error", deal,
+            "lost deal at 100 percent probability");
+      } else if (isOpen && kind === "early" && prob >= 80) {
+        add("probability-stage-mismatch", "warning", deal,
+            "probability " + pyG(prob) +
+            " percent in early stage " + pyRepr(deal.stage) +
+            "; the stage or the probability is stale");
+      } else if (isOpen && kind === "late" && prob <= 20) {
+        add("probability-stage-mismatch", "warning", deal,
+            "probability " + pyG(prob) +
+            " percent in late stage " + pyRepr(deal.stage) +
+            "; the stage or the probability is stale");
+      } else if (isOpen && prob === 0) {
+        add("probability-stage-mismatch", "warning", deal,
+            "open deal at 0 percent probability; close it " +
+            "lost or fix the probability");
+      } else if (isWon && prob < 100) {
+        add("probability-status-contradiction", "warning", deal,
+            "won deal at " + pyG(prob) +
+            " percent probability, not 100");
+      } else if (isLost && prob > 0) {
+        add("probability-status-contradiction", "warning", deal,
+            "lost deal at " + pyG(prob) +
+            " percent probability, not 0");
+      }
+    }
+  }
+
+  if (present.has("owner") && isOpen && !deal.owner) {
+    add("missing-owner", "error", deal,
+        "open deal has no owner; nobody is working it");
+  } else if (present.has("owner") &&
+             (status === "won" || status === "lost") &&
+             !deal.owner) {
+    add("closed-no-owner", "warning", deal,
+        "closed deal has no owner, so the outcome is " +
+        "credited to nobody");
+  }
+  if ((present.has("person") || present.has("organization")) &&
+      STATUSES.indexOf(status) >= 0 &&
+      !deal.person && !deal.organization) {
+    add("no-person-no-organization", "error", deal,
+        "deal has neither a person nor an organization; " +
+        "there is nobody to sell to");
+  }
+
+  if (present.has("pipeline") && isOpen && !deal.pipeline)
+    add("missing-pipeline", "warning", deal,
+        "open deal has no pipeline");
+  if (present.has("stage") && isOpen && !deal.stage)
+    add("missing-stage", "warning", deal, "open deal has no stage");
+
+  if (isOpen && present.has("expected_close")) {
+    if (expected === null && !deal.date_raw.expected_close) {
+      add("missing-expected-close-date", "warning", deal,
+          "open deal has no expected close date, so it sits " +
+          "outside every forecast period");
+    } else if (expected !== null && expected.secs < asOf.secs) {
+      var days = diffDays(asOf, expected);
+      if (BigInt(days) > opts.overdue_days) {
+        add("close-date-long-past", "error", deal,
+            "expected close date " + isoDay(expected) + " was " +
+            days + " days ago; the deal is forecast in a " +
+            "period that has already closed");
+      } else if (days > 0) {
+        add("overdue-close-date", "warning", deal,
+            "expected close date " + isoDay(expected) + " was " +
+            days + " days ago");
+      }
+    }
+  }
+
+  if (isOpen) {
+    var lastSeen = dealDate(deal, "last_activity") ||
+      dealDate(deal, "stage_change") || addTime;
+    var nextActivity = dealDate(deal, "next_activity");
+    var hasNext = nextActivity !== null &&
+      nextActivity.secs >= asOf.secs;
+    if (lastSeen !== null && opts.stale_days > 0n) {
+      var idle = diffDays(asOf, lastSeen);
+      if (BigInt(idle) > opts.stale_days && !hasNext) {
+        add("rotting-deal", "warning", deal,
+            "no activity for " + idle + " days and no next " +
+            "activity booked; the deal is rotting");
+      }
+    }
+    if (present.has("next_activity") && !hasNext) {
+      if (nextActivity !== null && nextActivity.secs < asOf.secs) {
+        add("overdue-next-activity", "warning", deal,
+            "next activity date " + isoDay(nextActivity) +
+            " has passed with nothing booked after it");
+      } else if (nextActivity === null &&
+                 !deal.date_raw.next_activity) {
+        var already = findings.some(function (f) {
+          return f.code === "rotting-deal" && f.row === deal.row;
+        });
+        if (!already) {
+          add("no-next-activity", "warning", deal,
+              "open deal has no next activity booked");
+        }
+      }
+    }
+  }
+  if (isOpen && present.has("add_time") && addTime === null &&
+      !deal.date_raw.add_time) {
+    add("missing-add-time", "warning", deal,
+        "open deal has no add time, so its age cannot be judged");
+  }
+}
+function auditDuplicates(deals, dupDays, add) {
+  var openDeals = deals.filter(function (d) {
+    return d.status === "open";
+  });
+  openDeals.forEach(function (deal, index) {
+    var key = normalizeName(deal.organization) ||
+      normalizeName(deal.person);
+    if (!key || !deal.title) return;
+    for (var i = 0; i < index; i++) {
+      var earlier = openDeals[i];
+      var earlierKey = normalizeName(earlier.organization) ||
+        normalizeName(earlier.person);
+      if (earlierKey !== key) continue;
+      if (!titlesSimilar(deal.title, earlier.title)) continue;
+      var dealAdd = dealDate(deal, "add_time");
+      var earlierAdd = dealDate(earlier, "add_time");
+      if (dealAdd !== null && earlierAdd !== null) {
+        var gap = Math.abs(diffDays(dealAdd, earlierAdd));
+        if (dupDays > 0n && BigInt(gap) > dupDays) continue;
+      }
+      add("duplicate-deal", "error", deal,
+          "looks like a duplicate of deal " + dealLabel(earlier) +
+          " (" + pyRepr(earlier.title) + ") for the same " +
+          (deal.organization ? "organization" : "person"));
+      break;
+    }
+  });
+}
+function auditMixedCurrencies(deals, present, add) {
+  if (!present.has("currency") || !present.has("pipeline")) return;
+  var byPipeline = new Map();
+  deals.forEach(function (deal) {
+    if (deal.status === "open" && deal.pipeline && deal.currency) {
+      var key = normalizeName(deal.pipeline);
+      if (!byPipeline.has(key)) byPipeline.set(key, []);
+      byPipeline.get(key).push(deal);
+    }
+  });
+  byPipeline.forEach(function (dealsInPipeline) {
+    var counts = new Map();
+    dealsInPipeline.forEach(function (deal) {
+      counts.set(deal.currency, (counts.get(deal.currency) || 0) + 1);
+    });
+    if (counts.size < 2) return;
+    var majority = null, best = -1;
+    counts.forEach(function (count, currency) {
+      if (count > best) { best = count; majority = currency; }
+    });
+    var sortedCurrencies = Array.from(counts.keys()).sort(cmpPyStr);
+    dealsInPipeline.forEach(function (deal) {
+      if (deal.currency !== majority) {
+        add("mixed-currency-pipeline", "warning", deal,
+            "pipeline " + pyRepr(deal.pipeline) +
+            " mixes currencies (" + sortedCurrencies.join(", ") +
+            "); this deal is in " + deal.currency +
+            " while most open deals are in " + majority +
+            ", so the pipeline total adds unlike money");
+      }
+    });
+  });
+}
+
+function riskLevel(score) {
+  if (score >= 20) return "HIGH";
+  if (score >= 6) return "MEDIUM";
+  return "LOW";
+}
+function median(values) {
+  if (!values.length) return null;
+  var ordered = values.slice().sort(function (a, b) { return a - b; });
+  var middle = Math.floor(ordered.length / 2);
+  if (ordered.length % 2) return ordered[middle];
+  return PyFloat((ordered[middle - 1] + ordered[middle]) / 2);
+}
+function counterMap(items) {
+  var counts = new Map();
+  items.forEach(function (item) {
+    counts.set(item, (counts.get(item) || 0) + 1);
+  });
+  return counts;
+}
+function sortedMoneyMap(totals) {
+  var out = new Map();
+  Array.from(totals.keys()).sort(cmpPyStr).forEach(function (key) {
+    out.set(key, PyFloat(totals.get(key)));
+  });
+  return out;
+}
+function round1(value) {
+  return PyFloat(parseFloat(formatFixedPy(value, 1)));
+}
+function summarize(deals, findings, asOf) {
+  var errors = findings.filter(function (f) {
+    return f.severity === "error";
+  }).length;
+  var warnings = findings.filter(function (f) {
+    return f.severity === "warning";
+  }).length;
+  var total = deals.length;
+  var health = total === 0 ? 100 : Math.max(
+    0, 100 - Math.floor((100 * errors + 20 * warnings) / total));
+  var byStatus = counterMap(deals.map(function (d) {
+    return d.status || "unknown";
+  }));
+  var openDeals = deals.filter(function (d) {
+    return d.status === "open";
+  });
+  var wonDeals = deals.filter(function (d) {
+    return d.status === "won";
+  });
+  var lostDeals = deals.filter(function (d) {
+    return d.status === "lost";
+  });
+
+  function valueByCurrency(group) {
+    var totals = new Map();
+    group.forEach(function (deal) {
+      if (truthyNumber(deal.value)) {
+        var currency = deal.currency || "(no currency)";
+        totals.set(currency,
+          (totals.has(currency) ? totals.get(currency) : 0.0) +
+          deal.value);
+      }
+    });
+    return sortedMoneyMap(totals);
+  }
+
+  var stageValue = new Map();
+  openDeals.forEach(function (deal) {
+    var stage = deal.stage || "(no stage)";
+    if (!stageValue.has(stage))
+      stageValue.set(stage, { deals: 0, totals: new Map() });
+    var entry = stageValue.get(stage);
+    entry.deals += 1;
+    if (truthyNumber(deal.value)) {
+      var currency = deal.currency || "(no currency)";
+      entry.totals.set(currency,
+        (entry.totals.has(currency)
+          ? entry.totals.get(currency) : 0.0) + deal.value);
+    }
+  });
+  var stageValueJson = new Map();
+  stageValue.forEach(function (entry, stage) {
+    var inner = new Map();
+    entry.totals.forEach(function (value, currency) {
+      inner.set(currency, PyFloat(value));
+    });
+    stageValueJson.set(stage,
+      { deals: entry.deals, value_by_currency: inner });
+  });
+
+  var weighted = new Map();
+  openDeals.forEach(function (deal) {
+    if (truthyNumber(deal.value) && deal.probability !== null &&
+        deal.probability >= 0 && deal.probability <= 100) {
+      var currency = deal.currency || "(no currency)";
+      weighted.set(currency,
+        (weighted.has(currency) ? weighted.get(currency) : 0.0) +
+        deal.value * deal.probability / 100.0);
+    }
+  });
+
+  var rotting = findings.filter(function (f) {
+    return f.code === "rotting-deal";
+  }).length;
+  var overdue = findings.filter(function (f) {
+    return f.code === "overdue-close-date" ||
+      f.code === "close-date-long-past";
+  }).length;
+  var withClose = openDeals.filter(function (d) {
+    return dealDate(d, "expected_close") !== null;
+  }).length;
+  var withNext = openDeals.filter(function (d) {
+    var next = dealDate(d, "next_activity");
+    return next !== null && next.secs >= asOf.secs;
+  }).length;
+  var ages = [];
+  openDeals.forEach(function (d) {
+    var added = dealDate(d, "add_time");
+    if (added !== null && added.secs <= asOf.secs)
+      ages.push(diffDays(asOf, added));
+  });
+  var closed = wonDeals.length + lostDeals.length;
+
+  var perDeal = new Map();
+  findings.forEach(function (finding) {
+    if (!perDeal.has(finding.row))
+      perDeal.set(finding.row, { errors: 0, warnings: 0 });
+    var entry = perDeal.get(finding.row);
+    if (finding.severity === "error") entry.errors += 1;
+    else entry.warnings += 1;
+  });
+  function countsFor(row) {
+    return perDeal.get(row) || { errors: 0, warnings: 0 };
+  }
+  var dealRows = deals.map(function (deal) {
+    var counts = countsFor(deal.row);
+    var score = 10 * counts.errors + 3 * counts.warnings;
+    return {
+      deal_id: deal.deal_id, title: deal.title,
+      status: deal.status || "unknown",
+      stage: deal.stage, owner: deal.owner,
+      value: deal.value === null ? null : PyFloat(deal.value),
+      currency: deal.currency,
+      errors: counts.errors, warnings: counts.warnings,
+      score: score, risk: riskLevel(score), row: deal.row
+    };
+  });
+  dealRows.sort(function (a, b) {
+    if (a.score !== b.score) return b.score - a.score;
+    return a.row - b.row;
+  });
+
+  var ownerRows = new Map();
+  openDeals.forEach(function (deal) {
+    var owner = deal.owner || "(unassigned)";
+    if (!ownerRows.has(owner))
+      ownerRows.set(owner, { owner: owner, open: 0, errors: 0,
+                             warnings: 0 });
+    var entry = ownerRows.get(owner);
+    entry.open += 1;
+    var counts = countsFor(deal.row);
+    entry.errors += counts.errors;
+    entry.warnings += counts.warnings;
+  });
+  var owners = Array.from(ownerRows.values()).sort(function (a, b) {
+    if (a.open !== b.open) return b.open - a.open;
+    return cmpPyStr(a.owner, b.owner);
+  });
+
+  var summary = new Map();
+  summary.set("deals", total);
+  summary.set("open", openDeals.length);
+  summary.set("won", wonDeals.length);
+  summary.set("lost", lostDeals.length);
+  summary.set("errors", errors);
+  summary.set("warnings", warnings);
+  summary.set("health", health);
+  summary.set("by_status", byStatus);
+  summary.set("by_pipeline", counterMap(deals.map(function (d) {
+    return d.pipeline || "(no pipeline)";
+  })));
+  summary.set("open_value_by_currency", valueByCurrency(openDeals));
+  summary.set("won_value_by_currency", valueByCurrency(wonDeals));
+  summary.set("weighted_pipeline_by_currency",
+              sortedMoneyMap(weighted));
+  summary.set("stage_value", stageValueJson);
+  summary.set("rotting", rotting);
+  summary.set("overdue_close", overdue);
+  summary.set("open_with_expected_close", withClose);
+  summary.set("open_with_next_activity", withNext);
+  summary.set("forecast_hygiene", {
+    expected_close_share: openDeals.length
+      ? round1(100.0 * withClose / openDeals.length) : null,
+    next_activity_share: openDeals.length
+      ? round1(100.0 * withNext / openDeals.length) : null
+  });
+  summary.set("win_rate", closed
+    ? round1(100.0 * wonDeals.length / closed) : null);
+  summary.set("median_open_age_days", median(ages));
+  summary.set("owners", owners);
+  summary.set("findings_by_code", counterMap(findings.map(
+    function (f) { return f.code; })));
+  return { summary: summary, dealRows: dealRows,
+           stageValue: stageValue };
+}
+function moneyMapText(totals) {
+  // totals is a Map of currency to PyFloat, or to a raw number
+  // for the per-stage breakdown, which keeps insertion order.
+  if (!totals.size) return "none";
+  var parts = [];
+  totals.forEach(function (value, currency) {
+    var raw = (value !== null && typeof value === "object" &&
+               "__pyFloat" in value) ? value.__pyFloat : value;
+    parts.push(formatMoney(raw, currency));
+  });
+  return parts.join(", ");
+}
+function shareText(share) {
+  var raw = share === null ? 0.0 : share.__pyFloat;
+  return formatFixedPy(raw || 0.0, 1);
+}
+function renderText(result, findings, opts, asOf) {
+  var summary = result.summary;
+  var lines = [];
+  lines.push("pipedrive-deal-doctor " + VERSION);
+  lines.push("Deals: " + summary.get("deals") +
+             "  Open: " + summary.get("open") +
+             "  Won: " + summary.get("won") +
+             "  Lost: " + summary.get("lost"));
+  lines.push("Audit date: " + isoDay(asOf) + " " + pad2(asOf.h) +
+             ":" + pad2(asOf.mi) +
+             "  Stale limit: " + opts.stale_days.toString() +
+             " days  Close date long past after: " +
+             opts.overdue_days.toString() +
+             " days  High value at: " +
+             formatMoney(opts.high_value));
+  lines.push("Health score: " + summary.get("health") + "/100");
+  lines.push("Errors: " + summary.get("errors") +
+             "  Warnings: " + summary.get("warnings"));
+  lines.push("Open pipeline value: " +
+             moneyMapText(summary.get("open_value_by_currency")));
+  lines.push("Weighted pipeline (value x probability): " +
+             moneyMapText(
+               summary.get("weighted_pipeline_by_currency")));
+  lines.push("Won value: " +
+             moneyMapText(summary.get("won_value_by_currency")));
+  if (summary.get("win_rate") !== null) {
+    lines.push("Win rate: " +
+               formatFixedPy(summary.get("win_rate").__pyFloat, 1) +
+               "% of " +
+               (summary.get("won") + summary.get("lost")) +
+               " closed deals");
+  }
+  var hygiene = summary.get("forecast_hygiene");
+  if (summary.get("open")) {
+    lines.push("Forecast hygiene: " +
+      summary.get("open_with_expected_close") + " of " +
+      summary.get("open") +
+      " open deals have an expected close date (" +
+      shareText(hygiene.expected_close_share) + "%), " +
+      summary.get("open_with_next_activity") +
+      " have a next activity booked (" +
+      shareText(hygiene.next_activity_share) + "%)");
+  }
+  lines.push("Rotting deals: " + summary.get("rotting") +
+             "  Overdue close dates: " +
+             summary.get("overdue_close"));
+  if (summary.get("median_open_age_days") !== null) {
+    var medianValue = summary.get("median_open_age_days");
+    var medianRaw = (medianValue !== null &&
+                     typeof medianValue === "object")
+      ? medianValue.__pyFloat : medianValue;
+    lines.push("Median open deal age: " + pyG(medianRaw) + " days");
+  }
+  lines.push("");
+  lines.push("Status summary:");
+  ["open", "won", "lost", "deleted", "unknown"].forEach(
+    function (status) {
+      if (summary.get("by_status").has(status)) {
+        lines.push("  " + padRightCp(status, 10) + " " +
+                   summary.get("by_status").get(status));
+      }
+    });
+  if (summary.get("by_pipeline").size) {
+    lines.push("Pipeline summary:");
+    var pipelines = Array.from(summary.get("by_pipeline").entries())
+      .sort(function (a, b) {
+        if (a[1] !== b[1]) return b[1] - a[1];
+        return cmpPyStr(a[0], b[0]);
+      });
+    pipelines.forEach(function (pair) {
+      lines.push("  " + padRightCp(cpSlice(pair[0], 24), 24) +
+                 " " + pair[1]);
+    });
+  }
+  if (result.stageValue.size) {
+    lines.push("");
+    lines.push("Open pipeline value by stage:");
+    var stages = Array.from(result.stageValue.entries())
+      .sort(function (a, b) {
+        if (a[1].deals !== b[1].deals) return b[1].deals - a[1].deals;
+        return cmpPyStr(a[0], b[0]);
+      });
+    stages.forEach(function (pair) {
+      lines.push("  " + padRightCp(cpSlice(pair[0], 24), 24) +
+                 " " + padLeftCp(String(pair[1].deals), 3) +
+                 " deals  " + moneyMapText(pair[1].totals));
+    });
+  }
+  if (summary.get("owners").length) {
+    lines.push("");
+    lines.push("Open deals per owner:");
+    lines.push(padRightCp("owner", 20) + " " +
+               padLeftCp("open", 5) + " " +
+               padLeftCp("errors", 7) + " " +
+               padLeftCp("warnings", 9));
+    summary.get("owners").forEach(function (entry) {
+      lines.push(padRightCp(cpSlice(entry.owner, 20), 20) + " " +
+                 padLeftCp(String(entry.open), 5) + " " +
+                 padLeftCp(String(entry.errors), 7) + " " +
+                 padLeftCp(String(entry.warnings), 9));
+    });
+  }
+  if (result.dealRows.length) {
+    lines.push("");
+    lines.push("Per-deal health table (riskiest first):");
+    lines.push(padRightCp("deal", 8) + " " +
+               padRightCp("title", 24) + " " +
+               padRightCp("status", 7) + " " +
+               padRightCp("stage", 18) + " " +
+               padRightCp("owner", 14) + " " +
+               padLeftCp("errors", 7) + " " +
+               padLeftCp("warnings", 9) + " " +
+               padLeftCp("score", 6) + " risk");
+    result.dealRows.forEach(function (row) {
+      lines.push(
+        padRightCp(cpSlice(row.deal_id || "row " + row.row, 8), 8) +
+        " " + padRightCp(cpSlice(row.title, 24), 24) +
+        " " + padRightCp(cpSlice(row.status, 7), 7) +
+        " " + padRightCp(cpSlice(row.stage, 18), 18) +
+        " " + padRightCp(cpSlice(row.owner || "(unassigned)", 14),
+                         14) +
+        " " + padLeftCp(String(row.errors), 7) +
+        " " + padLeftCp(String(row.warnings), 9) +
+        " " + padLeftCp(String(row.score), 6) +
+        " " + row.risk);
+    });
+  }
+  if (findings.length) {
+    lines.push("");
+    lines.push("Findings by code:");
+    var byCode = Array.from(
+      summary.get("findings_by_code").entries())
+      .sort(function (a, b) {
+        if (a[1] !== b[1]) return b[1] - a[1];
+        return cmpPyStr(a[0], b[0]);
+      });
+    byCode.forEach(function (pair) {
+      lines.push("  " + padRightCp(pair[0], 38) + " " + pair[1]);
+    });
+    lines.push("");
+    lines.push("Findings:");
+    var grouped = new Map();
+    findings.forEach(function (finding) {
+      var key = finding.severity + "\u0000" + finding.code;
+      if (!grouped.has(key))
+        grouped.set(key, { severity: finding.severity,
+                           code: finding.code, group: [] });
+      grouped.get(key).group.push(finding);
+    });
+    var groups = Array.from(grouped.values()).sort(function (a, b) {
+      var rankA = a.severity !== "error" ? 1 : 0;
+      var rankB = b.severity !== "error" ? 1 : 0;
+      if (rankA !== rankB) return rankA - rankB;
+      return cmpPyStr(a.code, b.code);
+    });
+    groups.forEach(function (entry) {
+      lines.push(entry.severity.toUpperCase() + " " + entry.code +
+                 " (" + entry.group.length + "):");
+      var shown = opts.verbose ? entry.group
+        : entry.group.slice(0, opts.max_examples);
+      shown.forEach(function (finding) {
+        var label = finding.deal_id || "row " + finding.row;
+        var title = finding.title ? " " + pyRepr(finding.title) : "";
+        lines.push("  deal " + label + title + ": " +
+                   finding.message);
+      });
+      if (entry.group.length > shown.length) {
+        lines.push("  ... and " +
+                   (entry.group.length - shown.length) +
+                   " more (use --verbose)");
+      }
+    });
+  } else {
+    lines.push("");
+    lines.push("No findings. The export is clean.");
+  }
+  return lines.join("\n") + "\n";
+}
+function renderJson(result, findings, asOf) {
+  var payload = new Map();
+  payload.set("tool", "pipedrive-deal-doctor");
+  payload.set("version", VERSION);
+  payload.set("as_of", isoDay(asOf) + " " + pad2(asOf.h) + ":" +
+              pad2(asOf.mi) + ":" + pad2(asOf.s));
+  payload.set("summary", result.summary);
+  payload.set("deals", result.dealRows);
+  payload.set("findings", findings.map(function (f) {
+    return { code: f.code, severity: f.severity,
+             deal_id: f.deal_id, title: f.title,
+             message: f.message, row: f.row };
+  }));
+  return pyJson(payload, 0) + "\n";
+}
+function csvField(value) {
+  var s = String(value);
+  if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function renderCsv(findings) {
+  var lines = [["severity", "code", "deal_id", "title", "row",
+                "message"].join(",")];
+  findings.forEach(function (f) {
+    lines.push([f.severity, f.code, f.deal_id, f.title, f.row,
+                f.message].map(csvField).join(","));
+  });
+  return lines.join("\r\n") + "\r\n";
+}
+
+function pickOption(options, names) {
+  for (var i = 0; i < names.length; i++) {
+    if (options[names[i]] !== undefined) return options[names[i]];
+  }
+  return undefined;
+}
+// Python int() strips a narrower whitespace set than
+// str.strip(): the \x1c to \x1f separators are not accepted
+// around a number.
+var INT_WS_CLASS = "\\t\\n\\v\\f\\r \\x85\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+var INT_STRIP_RE = new RegExp(
+  "^[" + INT_WS_CLASS + "]+|[" + INT_WS_CLASS + "]+$", "g");
+function parsePyInt(value) {
+  var t = String(value).replace(INT_STRIP_RE, "");
+  var folded = foldDigits(t);
+  if (!/^[+-]?\d(?:_?\d)*$/.test(folded)) return null;
+  // CPython refuses integer strings longer than 4300 digits.
+  if (folded.replace(/[^0-9]/g, "").length > 4300) return null;
+  return BigInt(folded.replace(/_/g, ""));
+}
+function intOption(value, flag, defaultValue) {
+  if (value === undefined || value === null || value === "")
+    return BigInt(defaultValue);
+  var n = parsePyInt(value);
+  if (n === null) {
+    throw new Error("argument " + flag + ": invalid int value: " +
+                    pyRepr(String(value)));
+  }
+  return n;
+}
+function floatOption(value, flag, defaultValue) {
+  if (value === undefined || value === null || value === "")
+    return defaultValue;
+  if (typeof value === "number") return value;
+  var n = pyFloat(String(value));
+  if (n === null) {
+    throw new Error("argument " + flag + ": invalid float value: " +
+                    pyRepr(String(value)));
+  }
+  return n;
+}
+function buildRun(inputText, options) {
+  var format = options.format || "text";
+  if (["text", "json", "csv"].indexOf(format) < 0) {
+    throw new Error("argument --format: invalid choice: " +
+      pyRepr(String(format)) +
+      " (choose from 'text', 'json', 'csv')");
+  }
+  if (options.json) format = "json";
+  var failOn = pickOption(options, ["failOn", "fail_on"]);
+  if (failOn !== undefined && failOn !== null && failOn !== "" &&
+      ["error", "warning", "never"].indexOf(failOn) < 0) {
+    throw new Error("argument --fail-on: invalid choice: " +
+      pyRepr(String(failOn)) +
+      " (choose from 'error', 'warning', 'never')");
+  }
+  var staleDays = intOption(
+    pickOption(options, ["staleDays", "stale_days"]),
+    "--stale-days", 14);
+  var overdueDays = intOption(
+    pickOption(options, ["overdueDays", "overdue_days"]),
+    "--overdue-days", 30);
+  var highValue = floatOption(
+    pickOption(options, ["highValue", "high_value"]),
+    "--high-value", 10000.0);
+  var dupDays = intOption(
+    pickOption(options, ["dupDays", "dup_days"]), "--dup-days", 90);
+  var maxExamplesBig = intOption(
+    pickOption(options, ["maxExamples", "max_examples"]),
+    "--max-examples", 5);
+  var maxExamples = maxExamplesBig < 0n ? 0
+    : (maxExamplesBig > 1000000n ? 1000000 : Number(maxExamplesBig));
+  var asOfRaw = pickOption(options, ["asOf", "as_of"]);
+  var asOf;
+  if (asOfRaw === undefined || asOfRaw === null || asOfRaw === "") {
+    var now = new Date();
+    asOf = makeDateTime(now.getFullYear(), now.getMonth() + 1,
+                        now.getDate(), now.getHours(),
+                        now.getMinutes(), now.getSeconds());
+  } else {
+    asOf = parseTimestamp(String(asOfRaw));
+    if (asOf === null) {
+      throw new Error("argument --as-of: invalid --as-of date: " +
+                      pyRepr(String(asOfRaw)) +
+                      " (use YYYY-MM-DD)");
+    }
+  }
+  var opts = {
+    stale_days: staleDays,
+    overdue_days: overdueDays,
+    high_value: highValue,
+    dup_days: dupDays,
+    verbose: !!options.verbose,
+    max_examples: maxExamples
+  };
+  var parsed = parseCsvText(
+    inputText === undefined || inputText === null ? ""
+                                                  : String(inputText));
+  var findings = parsed.findings.concat(
+    audit(parsed.deals, parsed.present, asOf, opts));
+  findings.sort(compareFindings);
+  var result = summarize(parsed.deals, findings, asOf);
+  return { format: format, findings: findings, result: result,
+           opts: opts, asOf: asOf };
+}
+// window.runTool(inputText, options): inputText is the
+// Pipedrive deals CSV. Options mirror the CLI flags: format
+// ("text", "json" or "csv"), json, check, strict, failOn,
+// staleDays, overdueDays, highValue, dupDays, asOf, verbose
+// and maxExamples. Snake case spellings of the option names
+// are accepted too. check, strict and failOn only set the CLI
+// exit code, so they never change the printed report. Fatal
+// errors return a string starting with "ERROR: ".
+window.runTool = function (inputText, options) {
+  options = options || {};
+  try {
+    var run = buildRun(inputText, options);
+    if (run.format === "json")
+      return renderJson(run.result, run.findings, run.asOf);
+    if (run.format === "csv") return renderCsv(run.findings);
+    return renderText(run.result, run.findings, run.opts, run.asOf);
+  } catch (e) {
+    return "ERROR: " + e.message + "\n";
+  }
+};
+</script>
+<script>
+var SAMPLE = "Deal ID,Title,Value,Currency,Status,Pipeline,Stage,Owner,Organization,Person,Expected Close Date,Add Time,Won Time,Lost Time,Lost Reason,Probability,Last Activity Date,Next Activity Date,Stage Change Time\r\n201,Acme Ltd annual renewal,12000,USD,Open,Sales,Proposal Made,Ana Ruiz,Acme Ltd,Maya Chen,2027-01-20,2026-12-10 09:00,,,,60,2026-12-18,2026-12-22,2026-12-10\r\n202,Acme Ltd annual renewal deal,12000,USD,Open,Sales,Proposal Made,Tom Reed,Acme Ltd,Maya Chen,2027-01-20,2026-12-10 09:00,,,,60,2026-12-18,2026-12-22,2026-12-10\r\n203,No owner deal,5000,USD,Open,Sales,Qualified,,Org203 Co,Person 203,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n204,No close date deal,5000,USD,Open,Sales,Qualified,Ana Ruiz,Org204 Co,Person 204,,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n205,Close date long past,5000,USD,Open,Sales,Qualified,Tom Reed,Org205 Co,Person 205,2026-10-01,2026-09-01 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n206,Overdue close deal,5000,USD,Open,Sales,Qualified,Sara Kim,Org206 Co,Person 206,2026-12-10,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n207,Rotting deal example,5000,USD,Open,Sales,Qualified,Ana Ruiz,Org207 Co,Person 207,2027-01-20,2026-10-01 09:00,,,,20,2026-10-20,,2026-10-01\r\n208,Zero value late stage,0,USD,Open,Sales,Negotiations Started,Tom Reed,Org208 Co,Person 208,2027-01-20,2026-12-10 09:00,,,,80,2026-12-18,2026-12-22,2026-12-10\r\n209,Missing value deal,,USD,Open,Sales,Qualified,Sara Kim,Org209 Co,Person 209,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n210,Won without won time,5000,USD,Won,Sales,Qualified,Ana Ruiz,Org210 Co,Person 210,2026-12-10,2026-11-01 09:00,,,,100,2026-12-10,,2026-12-10\r\n211,Lost without reason,5000,USD,Lost,Sales,Qualified,Tom Reed,Org211 Co,Person 211,2026-12-01,2026-11-01 09:00,,2026-12-01 10:00,,0,2026-12-01,,2026-12-10\r\n212,Open at hundred percent,5000,USD,Open,Sales,Lead In,Sara Kim,Org212 Co,Person 212,2027-01-20,2026-12-10 09:00,,,,100,2026-12-18,2026-12-22,2026-12-10\r\n213,Won at zero percent,5000,USD,Won,Sales,Qualified,Ana Ruiz,Org213 Co,Person 213,2026-12-10,2026-11-01 09:00,2026-12-10 10:00,,,0,2026-12-10,,2026-12-10\r\n214,No person no org,5000,USD,Open,Sales,Qualified,Tom Reed,,,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n215,Euro in dollar pipeline,5000,EUR,Open,Sales,Qualified,Sara Kim,Org215 Co,Person 215,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n216,Created after close date,5000,USD,Open,Sales,Qualified,Ana Ruiz,Org216 Co,Person 216,2026-12-01,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n217,Closed before created,5000,USD,Won,Sales,Qualified,Tom Reed,Org217 Co,Person 217,2026-12-15,2026-12-10 09:00,2026-12-05 10:00,,,100,2026-12-10,,2026-12-10\r\n218,Open with won time,5000,USD,Open,Sales,Qualified,Sara Kim,Org218 Co,Person 218,2027-01-20,2026-12-10 09:00,2026-12-15 10:00,,,20,2026-12-18,2026-12-22,2026-12-10\r\n219,Same day big win,75000,USD,Won,Sales,Negotiations Started,Ana Ruiz,Org219 Co,Person 219,2026-12-15,2026-12-15 09:00,2026-12-15 16:00,,,100,2026-12-15,,2026-12-10\r\n220,Invalid status deal,5000,USD,Pending-ish,Sales,Qualified,Tom Reed,Org220 Co,Person 220,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n221,Probability too high,5000,USD,Open,Sales,Qualified,Sara Kim,Org221 Co,Person 221,2027-01-20,2026-12-10 09:00,,,,140,2026-12-18,2026-12-22,2026-12-10\r\n222,Future created deal,5000,USD,Open,Sales,Qualified,Ana Ruiz,Org222 Co,Person 222,2027-02-01,2027-01-05 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n223,Invalid value deal,lots,USD,Open,Sales,Qualified,Tom Reed,Org223 Co,Person 223,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n224,Negative value deal,-500,USD,Open,Sales,Qualified,Sara Kim,Org224 Co,Person 224,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n225,Early stage high probability,5000,USD,Open,Sales,Lead In,Ana Ruiz,Org225 Co,Person 225,2027-01-20,2026-12-10 09:00,,,,90,2026-12-18,2026-12-22,2026-12-10\r\n226,Late stage low probability,5000,USD,Open,Sales,Proposal Made,Tom Reed,Org226 Co,Person 226,2027-01-20,2026-12-10 09:00,,,,10,2026-12-18,2026-12-22,2026-12-10\r\n227,No next activity deal,5000,USD,Open,Sales,Qualified,Sara Kim,Org227 Co,Person 227,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,,2026-12-10\r\n229,Missing currency deal,5000,,Open,Sales,Qualified,Tom Reed,Org229 Co,Person 229,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n201,Duplicate id deal,5000,USD,Open,Sales,Qualified,Ana Ruiz,Other Co,Person 201,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n230,,5000,USD,Open,Sales,Qualified,Sara Kim,NoTitle Co,Person 230,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n231,Invalid date deal,5000,USD,Open,Sales,Qualified,Ana Ruiz,Org231 Co,Person 231,next Friday-ish,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10\r\n232,Broken row,only three cells\n";
+var inputEl = document.getElementById("input");
+var outEl = document.getElementById("out");
+var formatEl = document.getElementById("opt-format");
+var asOfEl = document.getElementById("opt-as-of");
+var staleDaysEl = document.getElementById("opt-stale-days");
+var overdueDaysEl = document.getElementById("opt-overdue-days");
+var highValueEl = document.getElementById("opt-high-value");
+var dupDaysEl = document.getElementById("opt-dup-days");
+var failOnEl = document.getElementById("opt-fail-on");
+var maxEl = document.getElementById("opt-max");
+var jsonEl = document.getElementById("opt-json");
+var checkEl = document.getElementById("opt-check");
+var strictEl = document.getElementById("opt-strict");
+var verboseEl = document.getElementById("opt-verbose");
+var lastReport = "";
+document.getElementById("file").addEventListener("change", function (ev) {
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    inputEl.value = String(reader.result || "");
+  };
+  reader.readAsText(f);
+});
+function currentOptions() {
+  return {
+    format: formatEl.value,
+    asOf: asOfEl.value === "" ? undefined : asOfEl.value,
+    staleDays: staleDaysEl.value,
+    overdueDays: overdueDaysEl.value,
+    highValue: highValueEl.value,
+    dupDays: dupDaysEl.value,
+    failOn: failOnEl.value,
+    maxExamples: maxEl.value,
+    json: jsonEl.checked,
+    check: checkEl.checked,
+    strict: strictEl.checked,
+    verbose: verboseEl.checked
+  };
+}
+function runNow() {
+  try {
+    lastReport = window.runTool(inputEl.value, currentOptions());
+    outEl.textContent = lastReport;
+  } catch (e) {
+    lastReport = "ERROR: " + e.message + "\n";
+    outEl.textContent = lastReport;
+  }
+}
+function loadSample() {
+  inputEl.value = SAMPLE;
+  formatEl.value = "text";
+  asOfEl.value = "2026-12-20";
+  staleDaysEl.value = "14";
+  overdueDaysEl.value = "30";
+  highValueEl.value = "10000";
+  dupDaysEl.value = "90";
+  failOnEl.value = "error";
+  maxEl.value = "5";
+  jsonEl.checked = false;
+  checkEl.checked = false;
+  strictEl.checked = false;
+  verboseEl.checked = false;
+}
+function downloadText(text, name) {
+  var blob = new Blob([text], { type: "text/plain" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+document.getElementById("sample").addEventListener("click", function () {
+  loadSample();
+  runNow();
+});
+document.getElementById("run").addEventListener("click", runNow);
+document.getElementById("download").addEventListener("click", function () {
+  var text = lastReport || outEl.textContent;
+  var isJson = jsonEl.checked || formatEl.value === "json";
+  downloadText(text, isJson
+    ? "pipedrive-deal-report.json"
+    : (formatEl.value === "csv" ? "pipedrive-deal-report.csv"
+                                : "pipedrive-deal-report.txt"));
+});
+loadSample();
+runNow();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+Deal ID,Title,Value,Currency,Status,Pipeline,Stage,Owner,Organization,Person,Expected Close Date,Add Time,Won Time,Lost Time,Lost Reason,Probability,Last Activity Date,Next Activity Date,Stage Change Time
+101,Rotting example deal,5000,USD,Open,Sales,Qualified,Ana Ruiz,Rotting Co,Maya Chen,2027-01-15,2026-11-01 09:00,,,,20,2026-11-20,,2026-11-01
+102,No close date example,5000,USD,Open,Sales,Qualified,Ana Ruiz,NoDate Co,Omar Ali,,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+103,Overdue close example,5000,USD,Open,Sales,Proposal Made,Tom Reed,Overdue Co,Priya Nair,2026-12-10,2026-11-20 09:00,,,,60,2026-12-18,2026-12-22,2026-12-01
+104,Lost without reason,5000,USD,Lost,Sales,Qualified,Tom Reed,Lost Co,Lena Park,2026-12-01,2026-11-01 09:00,,2026-12-01 10:00,,0,2026-12-01,,2026-11-10
+105,Early high probability,5000,USD,Open,Sales,Lead In,Sara Kim,Early Co,Jon Bell,2027-02-01,2026-12-10 09:00,,,,90,2026-12-18,2026-12-22,2026-12-10
+106,Same day big win,50000,USD,Won,Sales,Negotiations Started,Sara Kim,Fast Co,Aki Laine,2026-12-15,2026-12-15 09:00,2026-12-15 16:00,,,100,2026-12-15,,2026-12-15
+107,Euro deal in dollar pipeline,7000,EUR,Open,Sales,Qualified,Ana Ruiz,Euro Co,Noor Haddad,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+108,No next activity example,5000,USD,Open,Sales,Qualified,Tom Reed,Idle Co,Iris Vidal,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,,2026-12-10
+109,Zero value early deal,0,USD,Open,Sales,Qualified,Ana Ruiz,Zero Co,Maya Chen,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+110,Won probability not hundred,9000,USD,Won,Sales,Negotiations Started,Tom Reed,Prob Co,Omar Ali,2026-12-10,2026-11-01 09:00,2026-12-10 10:00,,,80,2026-12-10,,2026-12-01
+111,Missing stage example,5000,USD,Open,Sales,,Sara Kim,Stage Co,Priya Nair,2027-01-20,2026-12-10 09:00,,,,30,2026-12-18,2026-12-22,2026-12-10

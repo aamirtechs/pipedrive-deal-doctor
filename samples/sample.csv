@@ -1,0 +1,33 @@
+Deal ID,Title,Value,Currency,Status,Pipeline,Stage,Owner,Organization,Person,Expected Close Date,Add Time,Won Time,Lost Time,Lost Reason,Probability,Last Activity Date,Next Activity Date,Stage Change Time
+201,Acme Ltd annual renewal,12000,USD,Open,Sales,Proposal Made,Ana Ruiz,Acme Ltd,Maya Chen,2027-01-20,2026-12-10 09:00,,,,60,2026-12-18,2026-12-22,2026-12-10
+202,Acme Ltd annual renewal deal,12000,USD,Open,Sales,Proposal Made,Tom Reed,Acme Ltd,Maya Chen,2027-01-20,2026-12-10 09:00,,,,60,2026-12-18,2026-12-22,2026-12-10
+203,No owner deal,5000,USD,Open,Sales,Qualified,,Org203 Co,Person 203,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+204,No close date deal,5000,USD,Open,Sales,Qualified,Ana Ruiz,Org204 Co,Person 204,,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+205,Close date long past,5000,USD,Open,Sales,Qualified,Tom Reed,Org205 Co,Person 205,2026-10-01,2026-09-01 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+206,Overdue close deal,5000,USD,Open,Sales,Qualified,Sara Kim,Org206 Co,Person 206,2026-12-10,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+207,Rotting deal example,5000,USD,Open,Sales,Qualified,Ana Ruiz,Org207 Co,Person 207,2027-01-20,2026-10-01 09:00,,,,20,2026-10-20,,2026-10-01
+208,Zero value late stage,0,USD,Open,Sales,Negotiations Started,Tom Reed,Org208 Co,Person 208,2027-01-20,2026-12-10 09:00,,,,80,2026-12-18,2026-12-22,2026-12-10
+209,Missing value deal,,USD,Open,Sales,Qualified,Sara Kim,Org209 Co,Person 209,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+210,Won without won time,5000,USD,Won,Sales,Qualified,Ana Ruiz,Org210 Co,Person 210,2026-12-10,2026-11-01 09:00,,,,100,2026-12-10,,2026-12-10
+211,Lost without reason,5000,USD,Lost,Sales,Qualified,Tom Reed,Org211 Co,Person 211,2026-12-01,2026-11-01 09:00,,2026-12-01 10:00,,0,2026-12-01,,2026-12-10
+212,Open at hundred percent,5000,USD,Open,Sales,Lead In,Sara Kim,Org212 Co,Person 212,2027-01-20,2026-12-10 09:00,,,,100,2026-12-18,2026-12-22,2026-12-10
+213,Won at zero percent,5000,USD,Won,Sales,Qualified,Ana Ruiz,Org213 Co,Person 213,2026-12-10,2026-11-01 09:00,2026-12-10 10:00,,,0,2026-12-10,,2026-12-10
+214,No person no org,5000,USD,Open,Sales,Qualified,Tom Reed,,,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+215,Euro in dollar pipeline,5000,EUR,Open,Sales,Qualified,Sara Kim,Org215 Co,Person 215,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+216,Created after close date,5000,USD,Open,Sales,Qualified,Ana Ruiz,Org216 Co,Person 216,2026-12-01,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+217,Closed before created,5000,USD,Won,Sales,Qualified,Tom Reed,Org217 Co,Person 217,2026-12-15,2026-12-10 09:00,2026-12-05 10:00,,,100,2026-12-10,,2026-12-10
+218,Open with won time,5000,USD,Open,Sales,Qualified,Sara Kim,Org218 Co,Person 218,2027-01-20,2026-12-10 09:00,2026-12-15 10:00,,,20,2026-12-18,2026-12-22,2026-12-10
+219,Same day big win,75000,USD,Won,Sales,Negotiations Started,Ana Ruiz,Org219 Co,Person 219,2026-12-15,2026-12-15 09:00,2026-12-15 16:00,,,100,2026-12-15,,2026-12-10
+220,Invalid status deal,5000,USD,Pending-ish,Sales,Qualified,Tom Reed,Org220 Co,Person 220,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+221,Probability too high,5000,USD,Open,Sales,Qualified,Sara Kim,Org221 Co,Person 221,2027-01-20,2026-12-10 09:00,,,,140,2026-12-18,2026-12-22,2026-12-10
+222,Future created deal,5000,USD,Open,Sales,Qualified,Ana Ruiz,Org222 Co,Person 222,2027-02-01,2027-01-05 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+223,Invalid value deal,lots,USD,Open,Sales,Qualified,Tom Reed,Org223 Co,Person 223,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+224,Negative value deal,-500,USD,Open,Sales,Qualified,Sara Kim,Org224 Co,Person 224,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+225,Early stage high probability,5000,USD,Open,Sales,Lead In,Ana Ruiz,Org225 Co,Person 225,2027-01-20,2026-12-10 09:00,,,,90,2026-12-18,2026-12-22,2026-12-10
+226,Late stage low probability,5000,USD,Open,Sales,Proposal Made,Tom Reed,Org226 Co,Person 226,2027-01-20,2026-12-10 09:00,,,,10,2026-12-18,2026-12-22,2026-12-10
+227,No next activity deal,5000,USD,Open,Sales,Qualified,Sara Kim,Org227 Co,Person 227,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,,2026-12-10
+229,Missing currency deal,5000,,Open,Sales,Qualified,Tom Reed,Org229 Co,Person 229,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+201,Duplicate id deal,5000,USD,Open,Sales,Qualified,Ana Ruiz,Other Co,Person 201,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+230,,5000,USD,Open,Sales,Qualified,Sara Kim,NoTitle Co,Person 230,2027-01-20,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+231,Invalid date deal,5000,USD,Open,Sales,Qualified,Ana Ruiz,Org231 Co,Person 231,next Friday-ish,2026-12-10 09:00,,,,20,2026-12-18,2026-12-22,2026-12-10
+232,Broken row,only three cells
