@@ -108,6 +108,7 @@ cat deals.csv | python3 pipedrive_deal_doctor.py -
 | `csv_file` | required | Pipedrive deals CSV path, or `-` for stdin |
 | `--format text\|json\|csv` | `text` | Report format; csv is one finding per row |
 | `--json` | off | Shortcut for `--format json` |
+| `--diff OLD.csv` | off | Compare the current export with an older one by Deal ID |
 | `--check` | off | CI gate: exit 1 when any error is found |
 | `--strict` | off | Exit 1 on warnings as well as errors |
 | `--fail-on error\|warning\|never` | `error` | Fail level; `--strict` and `--check` override it |
@@ -124,6 +125,27 @@ Exit codes: 0 clean at the fail level, 1 findings at or
 above the fail level, 2 file or usage error (missing
 file, or no Deal ID or Title column, so the file is not a
 Pipedrive deals export).
+
+## Compare two exports
+
+```sh
+python3 pipedrive_deal_doctor.py samples/sample.csv --diff samples/clean.csv --json --as-of 2026-12-20
+```
+
+The positional file is the **new** export. Its audit and exit code
+are unchanged. The extra `diff` object lists `added` and `removed`
+IDs. For shared IDs, `changed` maps each ID to the fields that
+changed, with their `old` and `new` cells. Only status, stage, value,
+probability and expected close date are compared, and only when
+present in both files. Equivalent parsed values (such as `5,000`
+and `5000`) do not count as changes.
+
+Both files need a Deal ID column. Malformed rows and rows without
+an ID are excluded and counted in `skipped_rows`. Repeated IDs
+count once for additions or removals; `duplicate_ids` lists these
+IDs because their fields cannot be paired reliably. Text reports
+append the changes. With `--format csv`, the changes go to stderr
+so the findings CSV keeps its original columns.
 
 ## Example
 
@@ -371,7 +393,7 @@ time, not a grade.
 python3 -m unittest discover -s tests
 ```
 
-156 tests, zero dependencies. Samples live in `samples/`
+163 tests, zero dependencies. Samples live in `samples/`
 and are covered by the test suite, so the numbers in this
 README cannot drift silently.
 

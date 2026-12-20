@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from datetime import datetime
 
@@ -812,6 +813,80 @@ class SummaryTests(unittest.TestCase):
             result["findings_by_code"]["missing-owner"], 1)
 
 
+class DiffTests(unittest.TestCase):
+    def compare(self, old, new, *args):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "old.csv")
+            with open(path, "w", encoding="utf-8", newline="") as handle:
+                handle.write(old)
+            return run_cli("-", "--diff", path, "--as-of", "2026-12-20",
+                           *args, stdin=new)
+
+    def test_added_removed_changed_and_unchanged(self):
+        old = make_csv([{}, {"Deal ID": "2"}, {"Deal ID": "3"}])
+        new = make_csv([{"Deal ID": "3", "Title": "Renamed"},
+                        {"Stage": "Proposal", "Value": "6000"},
+                        {"Deal ID": "4"}])
+        result = self.compare(old, new, "--json")
+        diff = json.loads(result.stdout)["diff"]
+        self.assertEqual(diff["added"], ["4"])
+        self.assertEqual(diff["removed"], ["2"])
+        self.assertEqual(diff["changed"], {"1": {
+            "stage": {"old": "Qualified", "new": "Proposal"},
+            "value": {"old": "5000", "new": "6000"},
+        }})
+
+    def test_text_changes_and_equivalent_values(self):
+        old = make_csv([{}])
+        new = make_csv([{"Status": "Won", "Value": "5,000.00",
+                         "Probability": "100%", "Expected Close Date": ""}])
+        text = self.compare(old, new).stdout
+        self.assertIn('status: "Open" -> "Won"', text)
+        self.assertIn('probability: "20" -> "100%"', text)
+        self.assertIn('expected_close: "2027-01-20" -> ""', text)
+        self.assertNotIn('value: "5000"', text)
+
+    def test_samples_keep_current_audit_and_exit_code(self):
+        new = os.path.join(ROOT, "samples", "sample.csv")
+        old = os.path.join(ROOT, "samples", "clean.csv")
+        args = (new, "--as-of", "2026-12-20", "--json")
+        result = run_cli(*args, "--diff", old)
+        self.assertEqual(result.returncode, 1)
+        report = json.loads(result.stdout)
+        diff = report.pop("diff")
+        self.assertEqual(report, json.loads(run_cli(*args).stdout))
+        self.assertIn("1", diff["removed"])
+        self.assertEqual(diff["added"].count("201"), 1)
+        self.assertEqual(diff["skipped_rows"], {"old": 0, "new": 1})
+
+    def test_ambiguous_ids_are_not_paired(self):
+        old = make_csv([{}, {"Stage": "Proposal"}, {"Deal ID": ""}])
+        diff = json.loads(self.compare(old, make_csv([{}]), "--json").stdout)["diff"]
+        self.assertEqual(diff["changed"], {})
+        self.assertEqual(diff["removed"], [])
+        self.assertEqual(diff["duplicate_ids"], ["1"])
+        self.assertEqual(diff["skipped_rows"], {"old": 1, "new": 0})
+
+    def test_missing_id_column_or_two_stdin_inputs(self):
+        result = self.compare("Title\nTest\n", make_csv([{}]))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Deal ID", result.stderr)
+        self.assertEqual(run_cli("-", "--diff", "-", stdin=make_csv([{}])).returncode, 2)
+
+    def test_compare_only_shared_columns(self):
+        old = make_csv([{}], header=["Deal ID", "Stage"])
+        result = self.compare(old, make_csv([{}]), "--json")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout)["diff"]["changed"], {})
+
+    def test_csv_findings_remain_machine_readable(self):
+        new = make_csv([{"Deal ID": "2"}])
+        result = self.compare(make_csv([{}]), new, "--format", "csv")
+        self.assertEqual(result.stdout, doctor.render_csv([]).strip() + "\n")
+        self.assertIn("Added: 2", result.stderr)
+        self.assertIn("Removed: 1", result.stderr)
+
+
 class RenderAndCliTests(unittest.TestCase):
     def sample(self, name):
         return os.path.join(ROOT, "samples", name)
@@ -919,7 +994,6 @@ class RenderAndCliTests(unittest.TestCase):
         self.assertIn("use --verbose", result.stdout)
 
     def test_out_file(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             target = os.path.join(tmp, "report.txt")
             result = run_cli(self.sample("clean.csv"),

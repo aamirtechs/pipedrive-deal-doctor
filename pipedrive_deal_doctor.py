@@ -1132,7 +1132,78 @@ def render_text(summary, findings, opts, as_of):
     return "\n".join(lines) + "\n"
 
 
-def render_json(summary, findings, as_of):
+def _diff_fields(deal):
+    # Compare parsed values, but show the original cells and distinguish
+    # invalid values from blanks when parsing failed.
+    return {
+        "status": (deal.status or deal.status_raw, deal.status_raw),
+        "stage": (deal.stage, deal.stage),
+        "value": (deal.value if deal.value is not None else deal.value_raw,
+                  deal.value_raw),
+        "probability": (deal.probability if deal.probability is not None
+                        else deal.probability_raw, deal.probability_raw),
+        "expected_close": (deal.date("expected_close")
+                           or deal.date_raw["expected_close"],
+                           deal.date_raw["expected_close"]),
+    }
+
+
+def diff_deals(old, new, columns, old_rows, new_rows):
+    if "deal_id" not in columns:
+        raise InputError("--diff requires a Deal ID column in both files")
+
+    def by_id(deals):
+        index = defaultdict(list)
+        for deal in deals:
+            if deal.deal_id:
+                index[deal.deal_id].append(deal)
+        return index
+
+    before, after = by_id(old), by_id(new)
+    duplicates = {key for index in (before, after)
+                  for key, rows in index.items() if len(rows) > 1}
+    changed = {}
+    for key in sorted((before.keys() & after.keys()) - duplicates):
+        left = _diff_fields(before[key][0])
+        right = _diff_fields(after[key][0])
+        changes = {
+            name: {"old": raw, "new": right[name][1]}
+            for name, (value, raw) in left.items()
+            if name in columns and value != right[name][0]
+        }
+        if changes:
+            changed[key] = changes
+    return {
+        "added": sorted(after.keys() - before.keys()),
+        "removed": sorted(before.keys() - after.keys()),
+        "changed": changed,
+        "duplicate_ids": sorted(duplicates),
+        "skipped_rows": {
+            "old": old_rows - sum(map(len, before.values())),
+            "new": new_rows - sum(map(len, after.values())),
+        },
+    }
+
+
+def render_diff(diff):
+    lines = ["Changes since previous export:",
+             "Added: " + (", ".join(diff["added"]) or "none"),
+             "Removed: " + (", ".join(diff["removed"]) or "none")]
+    if diff["duplicate_ids"]:
+        lines.append("Duplicate IDs (fields not compared): "
+                     + ", ".join(diff["duplicate_ids"]))
+    if any(diff["skipped_rows"].values()):
+        lines.append("Skipped malformed rows or blank IDs: "
+                     "old=%(old)d new=%(new)d" % diff["skipped_rows"])
+    for deal_id, changes in diff["changed"].items():
+        for name, values in changes.items():
+            lines.append("  %s %s: %s -> %s" % (
+                deal_id, name, json.dumps(values["old"], ensure_ascii=False),
+                json.dumps(values["new"], ensure_ascii=False)))
+    return "\n".join(lines) + "\n"
+
+
+def render_json(summary, findings, as_of, diff=None):
     payload = {
         "tool": "pipedrive-deal-doctor",
         "version": VERSION,
@@ -1142,6 +1213,8 @@ def render_json(summary, findings, as_of):
         "deals": summary["deal_rows"],
         "findings": [f.to_dict() for f in findings],
     }
+    if diff is not None:
+        payload["diff"] = diff
     return json.dumps(payload, indent=2) + "\n"
 
 
@@ -1186,6 +1259,8 @@ def build_parser():
                         help="report format (default text)")
     parser.add_argument("--json", action="store_true",
                         help="shortcut for --format json")
+    parser.add_argument("--diff", metavar="OLD.csv",
+                        help="compare the current export with an older file by Deal ID")
     parser.add_argument("--check", action="store_true",
                         help="CI gate: exit 1 when any error "
                              "is found")
@@ -1250,9 +1325,16 @@ def main(argv=None):
     })
     as_of = args.as_of or datetime.now().replace(
         microsecond=0)
+    diff = None
     try:
-        deals, parse_findings, present, _rows = parse_csv(
+        if args.csv_file == args.diff == "-":
+            raise InputError("cannot read both exports from stdin")
+        deals, parse_findings, present, new_rows = parse_csv(
             args.csv_file, as_of)
+        if args.diff is not None:
+            old, _, old_columns, old_rows = parse_csv(args.diff, as_of)
+            diff = diff_deals(old, deals, old_columns & present,
+                              old_rows, new_rows)
     except InputError as exc:
         print("pipedrive-deal-doctor: %s" % exc, file=sys.stderr)
         return 2
@@ -1261,11 +1343,15 @@ def main(argv=None):
                                  f.code, f.row))
     summary = summarize(deals, findings, present, as_of)
     if opts["format"] == "json":
-        report = render_json(summary, findings, as_of)
+        report = render_json(summary, findings, as_of, diff)
     elif opts["format"] == "csv":
         report = render_csv(findings)
+        if diff is not None:
+            sys.stderr.write(render_diff(diff))
     else:
         report = render_text(summary, findings, opts, as_of)
+        if diff is not None:
+            report += "\n" + render_diff(diff)
     if args.out:
         try:
             with open(args.out, "w", encoding="utf-8") as handle:
