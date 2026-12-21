@@ -769,6 +769,47 @@ class SummaryTests(unittest.TestCase):
             result["forecast_hygiene"]
             ["next_activity_share"], 50.0)
 
+    def test_hygiene_by_owner_and_pipeline(self):
+        rows = [{}, {"Deal ID": "2", "Title": "Second",
+                     "Pipeline": "Renewals", "Expected Close Date": "",
+                     "Last Activity Date": "2026-11-01",
+                     "Next Activity Date": ""},
+                {"Deal ID": "3", "Title": "Third", "Owner": "Ben",
+                 "Expected Close Date": "2026-12-19",
+                 "Next Activity Date": "2026-12-20"},
+                {"Deal ID": "4", "Title": "Fourth", "Owner": "Ben",
+                 "Expected Close Date": "2026-10-01",
+                 "Next Activity Date": "2026-12-19"},
+                {"Deal ID": "5", "Title": "Closed", "Status": "Won"}]
+        deals, findings, present = audit(rows)
+        summary = doctor.summarize(deals, findings, present, AS_OF)
+        data = json.loads(doctor.render_json(summary, findings, AS_OF))
+        self.assertEqual(data["summary"]["by_owner_hygiene"], {
+            "Ana Ruiz": {"open": 2, "rotting": 1, "overdue_close": 0,
+                         "missing_close": 1, "expected_close_share": 50.0,
+                         "next_activity_share": 50.0},
+            "Ben": {"open": 2, "rotting": 0, "overdue_close": 2,
+                    "missing_close": 0, "expected_close_share": 100.0,
+                    "next_activity_share": 50.0},
+        })
+        pipelines = data["summary"]["by_pipeline_hygiene"]
+        self.assertEqual(pipelines["Sales"]["open"], 3)
+        self.assertEqual(pipelines["Sales"]["next_activity_share"], 66.7)
+        self.assertEqual(pipelines["Renewals"]["rotting"], 1)
+        text = doctor.render_text(summary, findings, doctor.default_opts(), AS_OF)
+        self.assertIn("Forecast hygiene by owner:", text)
+        self.assertIn("Forecast hygiene by pipeline:", text)
+        self.assertIn("Ana Ruiz: 2 open, 1 rotting, 0 overdue", text)
+
+    def test_hygiene_only_for_exported_groups(self):
+        for columns in ([], ["Owner"], ["Pipeline"]):
+            with self.subTest(columns=columns):
+                header = ["Deal ID", "Status"] + columns
+                result = self.summary([{}], header=header)
+                for field in ("Owner", "Pipeline"):
+                    key = "by_%s_hygiene" % field.lower()
+                    self.assertEqual(key in result, field in columns)
+
     def test_win_rate(self):
         rows = [{"Status": "Won", "Probability": "100",
                  "Won Time": "2026-12-15 10:00",
