@@ -906,15 +906,35 @@ def summarize(deals, findings, present, as_of):
             weighted[deal.currency or "(no currency)"] += \
                 deal.value * deal.probability / 100.0
 
-    rotting = sum(1 for f in findings if f.code == "rotting-deal")
-    overdue = sum(1 for f in findings
-                  if f.code in ("overdue-close-date",
-                                "close-date-long-past"))
-    with_close = sum(1 for d in open_deals
-                     if d.date("expected_close") is not None)
-    with_next = sum(1 for d in open_deals
-                    if d.date("next_activity") is not None
-                    and d.date("next_activity") >= as_of)
+    rotting = {f.row for f in findings if f.code == "rotting-deal"}
+    overdue = {f.row for f in findings
+               if f.code in ("overdue-close-date", "close-date-long-past")}
+    missing = {f.row for f in findings
+               if f.code == "missing-expected-close-date"}
+    with_close = {d.row for d in open_deals
+                  if d.date("expected_close") is not None}
+    with_next = {d.row for d in open_deals
+                 if d.date("next_activity") is not None
+                 and d.date("next_activity") >= as_of}
+
+    def grouped_hygiene(field, fallback):
+        groups = defaultdict(set)
+        for deal in open_deals:
+            groups[getattr(deal, field) or fallback].add(deal.row)
+        return {
+            name: {
+                "open": len(rows),
+                "rotting": len(rows & rotting),
+                "overdue_close": len(rows & overdue),
+                "missing_close": len(rows & missing),
+                "expected_close_share": round(
+                    100.0 * len(rows & with_close) / len(rows), 1),
+                "next_activity_share": round(
+                    100.0 * len(rows & with_next) / len(rows), 1),
+            }
+            for name, rows in groups.items()
+        }
+
     ages = [(as_of - d.date("add_time")).days
             for d in open_deals if d.date("add_time")
             and d.date("add_time") <= as_of]
@@ -957,7 +977,7 @@ def summarize(deals, findings, present, as_of):
     owners = sorted(owner_rows.values(),
                     key=lambda r: (-r["open"], r["owner"]))
 
-    return {
+    summary = {
         "deals": total,
         "open": len(open_deals),
         "won": len(won_deals),
@@ -973,16 +993,16 @@ def summarize(deals, findings, present, as_of):
         "weighted_pipeline_by_currency": dict(
             sorted(weighted.items())),
         "stage_value": stage_value,
-        "rotting": rotting,
-        "overdue_close": overdue,
-        "open_with_expected_close": with_close,
-        "open_with_next_activity": with_next,
+        "rotting": len(rotting),
+        "overdue_close": len(overdue),
+        "open_with_expected_close": len(with_close),
+        "open_with_next_activity": len(with_next),
         "forecast_hygiene": {
             "expected_close_share": (
-                round(100.0 * with_close / len(open_deals), 1)
+                round(100.0 * len(with_close) / len(open_deals), 1)
                 if open_deals else None),
             "next_activity_share": (
-                round(100.0 * with_next / len(open_deals), 1)
+                round(100.0 * len(with_next) / len(open_deals), 1)
                 if open_deals else None),
         },
         "win_rate": (round(100.0 * len(won_deals) / closed, 1)
@@ -993,6 +1013,13 @@ def summarize(deals, findings, present, as_of):
         "findings_by_code": dict(Counter(f.code
                                          for f in findings)),
     }
+    if "owner" in present:
+        summary["by_owner_hygiene"] = grouped_hygiene(
+            "owner", "(unassigned)")
+    if "pipeline" in present:
+        summary["by_pipeline_hygiene"] = grouped_hygiene(
+            "pipeline", "(no pipeline)")
+    return summary
 
 
 def _money_map_text(totals):
@@ -1044,6 +1071,18 @@ def render_text(summary, findings, opts, as_of):
     lines.append("Rotting deals: %d  Overdue close dates: %d"
                  % (summary["rotting"],
                     summary["overdue_close"]))
+    for field in ("owner", "pipeline"):
+        groups = summary.get("by_%s_hygiene" % field)
+        if groups:
+            lines.append("Forecast hygiene by %s:" % field)
+            for name, stats in sorted(groups.items()):
+                lines.append(
+                    "  %s: " % name
+                    + ("%(open)d open, %(rotting)d rotting, "
+                       "%(overdue_close)d overdue, %(missing_close)d missing "
+                       "close date, %(expected_close_share).1f%% with "
+                       "close date, %(next_activity_share).1f%% with "
+                       "next activity" % stats))
     if summary["median_open_age_days"] is not None:
         lines.append("Median open deal age: %g days"
                      % summary["median_open_age_days"])

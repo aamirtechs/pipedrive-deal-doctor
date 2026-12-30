@@ -129,7 +129,7 @@ Pipedrive deals export).
 
 Real output from the bundled messy sample
 (`samples/sample.csv`, 32 data rows, one of them
-malformed, so 31 deals), first 45 lines:
+malformed, so 31 deals), first 52 lines:
 
 ```text
 pipedrive-deal-doctor 1.0.0
@@ -143,6 +143,13 @@ Won value: USD 90,000
 Win rate: 80.0% of 5 closed deals
 Forecast hygiene: 23 of 25 open deals have an expected close date (92.0%), 23 have a next activity booked (92.0%)
 Rotting deals: 1  Overdue close dates: 3
+Forecast hygiene by owner:
+  (unassigned): 1 open, 0 rotting, 0 overdue, 0 missing close date, 100.0% with close date, 100.0% with next activity
+  Ana Ruiz: 8 open, 1 rotting, 1 overdue, 1 missing close date, 75.0% with close date, 87.5% with next activity
+  Sara Kim: 9 open, 0 rotting, 1 overdue, 0 missing close date, 100.0% with close date, 88.9% with next activity
+  Tom Reed: 7 open, 0 rotting, 1 overdue, 0 missing close date, 100.0% with close date, 100.0% with next activity
+Forecast hygiene by pipeline:
+  Sales: 25 open, 1 rotting, 3 overdue, 1 missing close date, 92.0% with close date, 92.0% with next activity
 Median open deal age: 9 days
 
 Status summary:
@@ -315,6 +322,14 @@ ranked riskiest first (risk score 10 per error and 3 per
 warning; HIGH at 20 or more, MEDIUM at 6 or more), and
 findings by code.
 
+When the export includes an owner or pipeline column, the
+text and JSON summaries also group open deals by that column.
+Each group shows open, rotting, overdue and missing close date
+counts, plus the percentages with an expected close date and
+with a next activity booked for today or later. JSON includes
+`by_owner_hygiene` and `by_pipeline_hygiene` only for columns
+present in the export.
+
 ## Health score
 
 ```text
@@ -371,7 +386,7 @@ time, not a grade.
 python3 -m unittest discover -s tests
 ```
 
-156 tests, zero dependencies. Samples live in `samples/`
+158 tests, zero dependencies. Samples live in `samples/`
 and are covered by the test suite, so the numbers in this
 README cannot drift silently.
 
